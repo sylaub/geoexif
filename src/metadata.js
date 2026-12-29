@@ -11,7 +11,9 @@ function engine() {
   return wasm;
 }
 const load = async () => new Response(await engine(), { headers: { 'Content-Type': 'application/wasm' } });
-const TAGS = ['-json', '-n', '-G1', '-FileType', '-MIMEType', '-ImageWidth', '-ImageHeight', '-ExifIFD:DateTimeOriginal',
+// -q -q masque les simples avertissements (la bibliothèque les prend pour des échecs) ; les erreurs restent signalées.
+const QUIET = ['-q', '-q'];
+const TAGS = [...QUIET, '-json', '-n', '-G1', '-FileType', '-MIMEType', '-ImageWidth', '-ImageHeight', '-ExifIFD:DateTimeOriginal',
   '-ExifIFD:OffsetTimeOriginal', '-GPS:GPSLatitude', '-GPS:GPSLongitude', '-GPS:GPSLatitudeRef', '-GPS:GPSLongitudeRef',
   '-GPS:GPSAltitude', '-XMP-exif:GPSLatitude', '-XMP-exif:GPSLongitude', '-XMP-photoshop:City', '-XMP-photoshop:Country', '-IPTC:City'];
 
@@ -53,7 +55,7 @@ function textTags(t) {
 }
 
 async function attempt(file, before, tags, point) {
-  const out = await writeMetadata(file, tags, { fetch: load });
+  const out = await writeMetadata(file, tags, { args: QUIET, fetch: load });
   if (!out.success) throw new Error(out.error);
   const name = file.name.replace(/(\.[^.]+)?$/, (_, ext) => '-gps' + (ext ?? ''));
   const copy = new File([out.data], name, { type: before.mime || file.type, lastModified: file.lastModified });
