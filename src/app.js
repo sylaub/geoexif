@@ -56,6 +56,24 @@ $('search').addEventListener('submit', async e => {
   finally { $('find').disabled = false; }
 });
 
+// Position de l'appareil, demandée seulement quand on touche le bouton.
+$('locate').addEventListener('click', () => {
+  const info = $('searchInfo'), before = point, button = $('locate');
+  if (!navigator.geolocation) { info.textContent = 'Position indisponible sur cet appareil.'; return; }
+  button.disabled = true; info.textContent = 'Recherche de votre position…'; $('results').replaceChildren();
+  navigator.geolocation.getCurrentPosition(({ coords: c }) => {
+    button.disabled = false;
+    if (point !== before) { info.textContent = ''; return; } // la croix a été déplacée entre-temps
+    map.setView([c.latitude, c.longitude], c.accuracy > 500 ? 14 : 17, { animate: false });
+    setPoint({ lat: c.latitude, lon: c.longitude, ele: null });
+    info.textContent = `Croix placée sur votre position, à ${Math.max(1, Math.round(c.accuracy)).toLocaleString('fr-FR')} m près.`;
+  }, e => {
+    button.disabled = false;
+    info.textContent = e.code === 1 ? 'Accès à la position refusé : autorisez-le dans Réglages > Confidentialité et sécurité > Service de localisation.'
+      : 'Position introuvable pour le moment. Réessayez, ou placez la croix à la main.';
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+});
+
 // --- Réglages
 const mode = () => document.querySelector('input[name=mode]:checked').value;
 document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { store.set('mode', mode()); refresh(); map.invalidateSize(); }));
