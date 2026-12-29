@@ -7,6 +7,8 @@ const $ = id => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('geoexif.' + k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem('geoexif.' + k, JSON.stringify(v)); } catch { /* sans mémoire */ } } };
 const mo = n => (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo';
+const TEXTS = ['artist', 'copyright', 'caption'];
+const LABELS = { gps: 'position', altitude: 'altitude', place: 'lieu', artist: 'auteur', copyright: 'copyright', caption: 'description' };
 const BATCH = 20; // nombre de photos par feuille de partage
 let photos = [], track = null, point = null, busy = false, shared = 0;
 
@@ -76,14 +78,19 @@ $('locate').addEventListener('click', () => {
 
 // --- Réglages
 const mode = () => document.querySelector('input[name=mode]:checked').value;
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { store.set('mode', mode()); refresh(); map.invalidateSize(); }));
+// Les choix « Supprimer » ne sont jamais mémorisés d'une ouverture à l'autre.
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { if (mode() === 'map' || mode() === 'gpx') store.set('mode', mode()); refresh(); map.invalidateSize(); }));
 const savedMode = document.querySelector(`input[name=mode][value="${store.get('mode') === 'gpx' ? 'gpx' : 'map'}"]`);
 savedMode.checked = true;
 const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const zones = Intl.supportedValuesOf('timeZone');
 $('zone').replaceChildren(...[...new Set([here, ...zones])].map(z => new Option(z.replaceAll('_', ' '), z)));
-for (const id of ['addPlace', 'addAltitude']) { $(id).checked = store.get(id) ?? true; $(id).addEventListener('change', () => { store.set(id, $(id).checked); refresh(); }); }
+for (const id of ['place', 'altitude']) {
+  $(id).value = (store.get(id) ?? store.get(id === 'place' ? 'addPlace' : 'addAltitude')) === false ? 'keep' : 'fill';
+  $(id).addEventListener('change', () => { if ($(id).value !== 'remove') store.set(id, $(id).value === 'fill'); refresh(); });
+}
 for (const id of ['artist', 'copyright']) { $(id).value = store.get(id) ?? ''; $(id).addEventListener('input', () => { store.set(id, $(id).value.trim()); refresh(); }); }
+for (const id of TEXTS) $(id + 'Remove').addEventListener('change', () => { $(id).disabled = $(id + 'Remove').checked; refresh(); });
 $('caption').addEventListener('input', refresh);
 $('gpx').addEventListener('change', async e => {
   const file = e.target.files[0]; if (!file) return;
@@ -110,11 +117,12 @@ $('pick').addEventListener('change', async e => {
 });
 $('clear').addEventListener('click', () => { photos = []; shared = 0; list(); say(''); refresh(); });
 
+const contents = info => { const l = Object.keys(LABELS).filter(k => info.has[k]).map(k => LABELS[k]); return l.length ? 'contient : ' + l.join(', ') : 'sans position ni autre info'; };
 function list() {
   $('list').replaceChildren(...photos.map(p => {
     const li = document.createElement('li'), name = document.createElement('strong'), detail = document.createElement('span'), note = document.createElement('span');
     name.textContent = p.file.name;
-    if (p.info) detail.textContent = [p.info.type, `${p.info.w} × ${p.info.h}`, mo(p.file.size), p.info.date ? p.info.date.replace(/^(\d+):(\d+):(\d+)/, '$3/$2/$1') : 'sans date', p.info.point ? 'GPS présent' : 'sans GPS'].join(' · ');
+    if (p.info) detail.textContent = [p.info.type, `${p.info.w} × ${p.info.h}`, mo(p.file.size), p.info.date ? p.info.date.replace(/^(\d+):(\d+):(\d+)/, '$3/$2/$1') : 'sans date', contents(p.info)].join(' · ');
     note.textContent = p.note; note.className = 'note ' + p.state;
     li.append(name, detail, note); return li;
   }));
@@ -123,9 +131,15 @@ function say(text, error = false) { $('status').textContent = text; $('status').
 const ready = () => photos.filter(p => p.copy);
 function refresh() {
   $('mapPane').hidden = mode() !== 'map'; $('gpxPane').hidden = mode() !== 'gpx';
-  const usable = photos.some(p => p.info), hasSource = mode() === 'map' ? point : track;
-  $('run').disabled = busy || !usable || !hasSource;
-  $('hint').textContent = !usable ? 'Ajoutez d’abord des photos.' : !hasSource ? (mode() === 'map' ? 'Placez la croix sur la carte ou cherchez une adresse.' : 'Choisissez un fichier GPX.') : '';
+  $('replaceRow').hidden = mode() === 'keep' || mode() === 'remove';
+  $('modeInfo').textContent = mode() === 'keep' ? 'La position des photos ne change pas.'
+    : mode() === 'remove' ? 'La position et l’altitude seront supprimées des copies.' + ($('place').value !== 'remove' ? ' La ville et le pays resteront s’ils sont déjà dans la photo : pour les effacer aussi, choisissez Supprimer dans Compléments.' : '') : '';
+  $('altitude').disabled = mode() === 'remove';
+  const usable = photos.some(p => p.info), needs = mode() === 'map' ? !point : mode() === 'gpx' ? !track : false;
+  const other = $('place').value !== 'keep' || $('altitude').value !== 'keep' || TEXTS.some(id => $(id + 'Remove').checked || $(id).value.trim());
+  const idle = mode() === 'keep' && !other;
+  $('run').disabled = busy || !usable || needs || idle;
+  $('hint').textContent = !usable ? 'Ajoutez d’abord des photos.' : needs ? (mode() === 'map' ? 'Placez la croix sur la carte ou cherchez une adresse.' : 'Choisissez un fichier GPX.') : idle ? 'Choisissez au moins une information à ajouter ou à supprimer.' : '';
   $('pick').disabled = busy; $('clear').disabled = busy || !photos.length;
   const done = ready(), from = shared < done.length ? shared : 0, to = Math.min(from + BATCH, done.length);
   $('share').disabled = $('download').disabled = busy || !done.length;
@@ -135,7 +149,10 @@ function refresh() {
 $('run').addEventListener('click', async () => {
   busy = true; shared = 0; refresh();
   const lookup = createLookup(), todo = photos.filter(p => p.info), current = mode();
-  const text = { artist: $('artist').value.trim(), copyright: $('copyright').value.trim(), caption: $('caption').value.trim() };
+  const text = {}, asked = { gps: current === 'remove', altitude: current === 'remove' || $('altitude').value === 'remove', place: $('place').value === 'remove' };
+  for (const id of TEXTS) { asked[id] = $(id + 'Remove').checked; text[id] = asked[id] ? '' : $(id).value.trim(); }
+  const fill = { place: $('place').value === 'fill' && !asked.gps, altitude: $('altitude').value === 'fill' && !asked.gps };
+  const suffix = asked.gps ? '-sans-gps' : current === 'keep' ? '-modif' : '-gps';
   const clock = (Number($('clock').value) || 0) * 1000, gap = (Number($('gap').value) || 10) * 60000, fixed = point;
   const counts = { ok: 0, kept: 0 };
   for (const p of todo) { p.copy = null; p.note = ''; p.state = ''; }
@@ -143,8 +160,8 @@ $('run').addEventListener('click', async () => {
     say(`Photo ${i + 1} sur ${todo.length}…`);
     try {
       let target = null;
-      const keep = p.info.point && !$('replace').checked;
-      if (!keep) {
+      const moving = current === 'map' || current === 'gpx', keep = moving && p.info.point && !$('replace').checked;
+      if (moving && !keep) {
         if (current === 'map') target = fixed;
         else {
           const t = captureTime(p.info.date, p.info.offset, $('zone').value);
@@ -153,15 +170,21 @@ $('run').addEventListener('click', async () => {
           if (!target) throw new Error('Hors de la trace GPX.');
         }
       }
-      const where = target ?? p.info.point;
-      const altitude = $('addAltitude').checked && where.ele == null ? await lookup.altitude(where) : null;
-      const place = $('addPlace').checked && (target || !p.info.named) ? await lookup.place(where) : null;
-      if (!target && altitude == null && !place && !Object.values(text).some(Boolean)) {
-        p.note = 'GPS déjà présent, rien à ajouter'; p.state = 'kept'; counts.kept++; list(); continue;
+      if (target && asked.altitude) target = { ...target, ele: null };
+      const where = asked.gps ? null : target ?? p.info.point;
+      const altitude = fill.altitude && where && where.ele == null ? await lookup.altitude(where) : null;
+      const place = fill.place && where && (target || !p.info.has.place) ? await lookup.place(where) : null;
+      // On ne supprime que ce qui existe, pour ne pas créer de copie inutile.
+      const remove = Object.fromEntries(Object.keys(asked).map(k => [k, asked[k] && p.info.has[k]]));
+      const removed = Object.keys(remove).filter(k => remove[k]);
+      if (!target && altitude == null && !place && !removed.length && !Object.values(text).some(Boolean)) {
+        p.note = Object.values(asked).some(Boolean) ? 'Rien à supprimer ni à ajouter' : keep ? 'Position déjà présente, rien à ajouter' : 'Rien à ajouter';
+        p.state = 'kept'; counts.kept++; list(); continue;
       }
-      const out = await write(p.file, p.info, { point: target, text, place, altitude });
+      const out = await write(p.file, p.info, { point: target, text, place, altitude, remove, suffix });
       p.copy = out.copy; p.state = 'ok'; counts.ok++;
-      const parts = [keep ? 'GPS existant conservé' : 'Localisée'];
+      const parts = [target ? 'Localisée' : keep ? 'Position existante conservée' : 'Modifiée'];
+      if (removed.length) parts.push('supprimé : ' + removed.map(k => LABELS[k]).join(', '));
       if (out.extras && place) parts.push([place.city, place.region, place.country].filter(Boolean).join(', '));
       const z = target?.ele ?? (out.extras ? altitude : null);
       if (z != null) parts.push(Math.round(z) + ' m');
@@ -173,7 +196,7 @@ $('run').addEventListener('click', async () => {
   }
   busy = false; refresh();
   let end = `${counts.ok} photo(s) prête(s) sur ${todo.length}.`;
-  if (counts.kept) end += ` ${counts.kept} déjà localisée(s).`;
+  if (counts.kept) end += ` ${counts.kept} inchangée(s).`;
   if (lookup.down('place')) end += ' Ville et pays indisponibles.';
   if (lookup.down('altitude')) end += ' Altitude indisponible.';
   say(end, counts.ok + counts.kept < todo.length);

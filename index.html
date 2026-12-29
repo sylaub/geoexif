@@ -6,14 +6,15 @@
 <meta name="theme-color" content="#F4EDE0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f2a31" media="(prefers-color-scheme: dark)">
 <title>GeoExif</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
 <link rel="stylesheet" href="style.css"></head><body><main>
-<header><h1>GeoExif</h1><p>Ajoute la localisation dans vos photos, sans les envoyer nulle part.</p></header>
+<header><h1>GeoExif</h1><p>Ajoute, corrige ou supprime la localisation de vos photos, sans les envoyer nulle part.</p></header>
 <div id="status" role="status"></div>
 <section><h2>1. Photos</h2>
 <label for="pick">Ajouter des photos</label><input id="pick" type="file" accept="image/*" multiple>
 <p>Dans le sélecteur, touchez Options, puis Format «&nbsp;Actuel&nbsp;».</p>
 <ul id="list"></ul><button id="clear" class="alt" type="button">Vider la liste</button></section>
 <section><h2>2. Localisation</h2>
-<div class="modes" role="radiogroup" aria-label="Source de la position"><label><input type="radio" name="mode" value="map">Carte</label><label><input type="radio" name="mode" value="gpx">Trace GPX</label></div>
+<div class="modes" role="radiogroup" aria-label="Source de la position"><label><input type="radio" name="mode" value="map">Carte</label><label><input type="radio" name="mode" value="gpx">Trace GPX</label><label><input type="radio" name="mode" value="keep">Ne pas changer</label><label><input type="radio" name="mode" value="remove">Supprimer</label></div>
+<p id="modeInfo" role="status"></p>
 <div id="mapPane">
 <form id="search"><label for="query">Adresse ou lieu</label><div class="row"><input id="query" type="search" enterkeyhint="search" autocomplete="off"><button id="find">Chercher</button></div></form>
 <p id="searchInfo" role="status"></p><div id="results"></div>
@@ -25,18 +26,18 @@
 <label for="zone">Fuseau réglé sur l’appareil photo</label><select id="zone"></select>
 <div class="duo"><div><label for="clock">Correction d’horloge (secondes)</label><input id="clock" type="number" step="1" value="0"></div>
 <div><label for="gap">Écart maximal (minutes)</label><input id="gap" type="number" min="1" max="1440" value="10"></div></div></div>
-<label class="check"><input type="checkbox" id="replace">Remplacer un GPS déjà présent</label></section>
+<label class="check" id="replaceRow"><input type="checkbox" id="replace">Remplacer un GPS déjà présent</label></section>
 <section><h2>3. Compléments</h2>
-<label class="check"><input type="checkbox" id="addPlace">Ville, région et pays</label>
-<label class="check"><input type="checkbox" id="addAltitude">Altitude du sol (IGN, France)</label>
-<label for="artist">Auteur</label><input id="artist" type="text" autocomplete="off">
-<label for="copyright">Copyright</label><input id="copyright" type="text" autocomplete="off">
-<label for="caption">Description</label><input id="caption" type="text" autocomplete="off">
+<div class="duo"><div><label for="place">Ville, région et pays</label><select id="place"><option value="fill">Compléter</option><option value="keep">Ne pas changer</option><option value="remove">Supprimer</option></select></div>
+<div><label for="altitude">Altitude du sol (IGN, France)</label><select id="altitude"><option value="fill">Compléter</option><option value="keep">Ne pas changer</option><option value="remove">Supprimer</option></select></div></div>
+<label for="artist">Auteur</label><div class="row field"><input id="artist" type="text" autocomplete="off"><label class="check"><input type="checkbox" id="artistRemove" aria-label="Supprimer : Auteur">Supprimer</label></div>
+<label for="copyright">Copyright</label><div class="row field"><input id="copyright" type="text" autocomplete="off"><label class="check"><input type="checkbox" id="copyrightRemove" aria-label="Supprimer : Copyright">Supprimer</label></div>
+<label for="caption">Description</label><div class="row field"><input id="caption" type="text" autocomplete="off"><label class="check"><input type="checkbox" id="captionRemove" aria-label="Supprimer : Description">Supprimer</label></div>
 <p>Un champ vide laisse la photo inchangée.</p></section>
 <section><h2>4. Traiter et enregistrer</h2><p id="hint"></p>
-<button id="run" class="wide" type="button">Localiser les photos</button>
+<button id="run" class="wide" type="button">Traiter les photos</button>
 <button id="share" class="wide" type="button">Partager et enregistrer</button>
 <button id="download" class="wide alt" type="button">Télécharger dans Fichiers</button>
-<p>Touchez Partager, puis «&nbsp;Enregistrer les images&nbsp;». Les originaux ne sont pas modifiés ; le nom des copies finit par «&nbsp;-gps&nbsp;».</p></section>
+<p>Touchez Partager, puis «&nbsp;Enregistrer les images&nbsp;». Les originaux ne sont pas modifiés ; le nom des copies finit par «&nbsp;-gps&nbsp;», «&nbsp;-modif&nbsp;» ou «&nbsp;-sans-gps&nbsp;».</p></section>
 <footer><p>Vos photos restent sur cet appareil. Les adresses cherchées et les coordonnées des photos sont envoyées à OpenStreetMap et à l’IGN pour la carte, la ville et l’altitude.</p></footer>
 </main><script type="module" src="app.js"></script></body></html>
