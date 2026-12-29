@@ -1,0 +1,8 @@
+{
+  "name": "geoexif",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "esbuild app.js --bundle --format=esm --platform=browser --minify --target=safari17 --external:node:* --outfile=../app.js && esbuild style.css --bundle --minify --loader:.png=dataurl --outfile=../style.css" },
+  "dependencies": { "@uswriting/exiftool": "1.0.9", "leaflet": "1.9.4" },
+  "devDependencies": { "esbuild": "0.25.0" }
+}
