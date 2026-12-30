@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F4EDE0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f2a31" media="(prefers-color-scheme: dark)">
 <title>GeoExif</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
 <link rel="stylesheet" href="style.css"></head><body><main>
-<header><h1>GeoExif</h1><p>Ajoute, corrige ou supprime la localisation de vos photos, sans les envoyer nulle part.</p></header>
+<header><div class="top"><h1>GeoExif</h1><button id="help" class="alt" type="button" aria-haspopup="dialog">Aide</button></div><p>Ajoute, corrige ou supprime la localisation de vos photos, sans les envoyer nulle part.</p></header>
 <div id="status" role="status"></div>
 <section><h2>1. Photos</h2>
 <label for="pick">Ajouter des photos</label><input id="pick" type="file" accept="image/*" multiple>
@@ -40,4 +40,69 @@
 <button id="download" class="wide alt" type="button">Télécharger dans Fichiers</button>
 <p>Touchez Partager, puis «&nbsp;Enregistrer les images&nbsp;». Les originaux ne sont pas modifiés ; le nom des copies finit par «&nbsp;-gps&nbsp;», «&nbsp;-modif&nbsp;» ou «&nbsp;-sans-gps&nbsp;».</p></section>
 <footer><p>Vos photos restent sur cet appareil. Les adresses cherchées et les coordonnées des photos sont envoyées à OpenStreetMap et à l’IGN pour la carte, la ville et l’altitude.</p></footer>
-</main><script type="module" src="app.js"></script></body></html>
+</main>
+<dialog id="helpBox" aria-labelledby="helpTitle"><div class="top bar"><h2 id="helpTitle">Aide</h2><button id="helpClose" type="button">Fermer</button></div>
+<div class="help">
+<details open><summary>En bref</summary>
+<ol><li>Ajoutez vos photos. Dans le sélecteur, touchez Options, puis Format «&nbsp;Actuel&nbsp;».</li>
+<li>Choisissez la position&nbsp;: carte, trace GPX, ne pas changer ou supprimer.</li>
+<li>Remplissez les compléments si vous le souhaitez.</li>
+<li>Touchez «&nbsp;Traiter les photos&nbsp;», puis «&nbsp;Partager et enregistrer&nbsp;».</li>
+<li>Envoyez les copies sur le NAS avec Synology Photos.</li></ol>
+<p>GeoExif crée des copies. Vos originaux ne sont jamais modifiés, et l’image n’est pas recompressée.</p>
+</details>
+<details><summary>Pourquoi choisir le format «&nbsp;Actuel&nbsp;»&nbsp;?</summary>
+<p>Avec «&nbsp;Automatique&nbsp;», iOS peut convertir la photo, ce qui change son format ou son poids. «&nbsp;Actuel&nbsp;» transmet le fichier tel quel.</p>
+<p>Laissez aussi «&nbsp;Localisation&nbsp;» activée dans ces options. Sinon, une position déjà présente n’est pas transmise à GeoExif.</p>
+</details>
+<details><summary>Placer la position sur la carte</summary>
+<ul><li>Cherchez une adresse ou un lieu, touchez «&nbsp;Localisez-moi&nbsp;», déplacez la carte sous la croix, touchez un point ou saisissez des coordonnées.</li>
+<li>Le bouton en haut à droite de la carte change le fond&nbsp;: OpenStreetMap, Plan IGN ou photo aérienne.</li>
+<li>La même position est donnée à toutes les photos de la liste. Pour plusieurs lieux, faites un lot par lieu.</li>
+<li>Une position déjà présente est conservée, sauf si vous cochez «&nbsp;Remplacer un GPS déjà présent&nbsp;».</li></ul>
+</details>
+<details><summary>Utiliser une trace GPX</summary>
+<p>GeoExif compare l’heure de chaque photo à celle de la trace et calcule la position.</p>
+<ul><li>Fuseau&nbsp;: celui réglé sur l’appareil photo au moment de la prise de vue. Il est ignoré si la photo indique déjà le sien.</li>
+<li>Correction d’horloge&nbsp;: nombre de secondes à ajouter à l’heure de l’appareil. Si l’appareil retarde de 30 secondes, saisissez 30&nbsp;; s’il avance, saisissez -30.</li>
+<li>Écart maximal&nbsp;: au-delà de cette durée entre la photo et le point le plus proche, la photo n’est pas localisée.</li></ul>
+<p>Astuce&nbsp;: photographiez l’heure affichée par votre téléphone au début de la sortie. Vous connaîtrez ainsi le décalage exact.</p>
+</details>
+<details><summary>Compléments et suppression</summary>
+<ul><li>Compléter&nbsp;: ajoute la ville, le pays ou l’altitude à partir de la position, sans remplacer ce qui existe, sauf si la position change.</li>
+<li>Supprimer&nbsp;: efface l’information de la copie. GeoExif relit ensuite la copie pour le vérifier.</li>
+<li>L’altitude de l’IGN est celle du sol, surtout fiable en France.</li>
+<li>L’auteur et le copyright sont retenus d’une fois sur l’autre. Les choix «&nbsp;Supprimer&nbsp;» ne le sont pas.</li></ul>
+<p>Avant de publier une photo sans révéler le lieu, supprimez à la fois la position et la ville.</p>
+</details>
+<details><summary>Ranger les photos dans l’album GeoExif</summary>
+<p>Une page web ne peut pas choisir l’album. Un raccourci Apple le fait à sa place. À créer une seule fois&nbsp;:</p>
+<ol><li>Dans Photos, créez un album nommé «&nbsp;GeoExif&nbsp;».</li>
+<li>Dans l’app Raccourcis, touchez + et nommez le raccourci «&nbsp;Album GeoExif&nbsp;».</li>
+<li>Ajoutez l’action «&nbsp;Enregistrer dans l’album photo&nbsp;».</li>
+<li>Dans cette action, touchez le nom de l’album et choisissez GeoExif.</li>
+<li>Touchez ⓘ et activez «&nbsp;Afficher dans la feuille de partage&nbsp;».</li>
+<li>Sur la ligne «&nbsp;Recevoir&nbsp;», gardez seulement Images. L’action doit enregistrer «&nbsp;Entrée de raccourci&nbsp;».</li></ol>
+<p>Ensuite, dans GeoExif, touchez «&nbsp;Partager et enregistrer&nbsp;», puis «&nbsp;Album GeoExif&nbsp;». La première fois, acceptez l’accès à Photos.</p>
+<p>Faites un essai avec une seule photo, puis rajoutez la copie dans GeoExif pour vérifier son poids, sa date et sa position. Les noms des menus peuvent varier selon la version d’iOS.</p>
+</details>
+<details><summary>Que faire des originaux&nbsp;?</summary>
+<p>Vérifiez d’abord une ou deux copies sur le NAS. Vous pouvez ensuite supprimer les originaux de Photos.</p>
+<p>Gardez ceux que vous voudrez retoucher&nbsp;: la copie contient l’image finale, sans l’historique des retouches ni le RAW.</p>
+</details>
+<details><summary>En cas de problème</summary>
+<ul><li>«&nbsp;Hors de la trace GPX&nbsp;»&nbsp;: vérifiez le fuseau, la correction d’horloge et l’écart maximal.</li>
+<li>«&nbsp;Pas de date de prise de vue&nbsp;»&nbsp;: utilisez la carte pour cette photo.</li>
+<li>Ville ou altitude indisponible&nbsp;: la position est quand même écrite. Vérifiez la connexion et réessayez plus tard.</li>
+<li>«&nbsp;Localisez-moi&nbsp;» ne répond pas&nbsp;: autorisez la position pour Safari dans Réglages, Confidentialité et sécurité, Service de localisation.</li>
+<li>L’app se ferme pendant un gros lot&nbsp;: traitez moins de photos à la fois.</li>
+<li>Une nouveauté n’apparaît pas&nbsp;: fermez complètement l’app et rouvrez-la.</li></ul>
+<p>Photos peut afficher «&nbsp;Enregistré depuis Safari&nbsp;». Cette mention vient d’iOS et n’est pas écrite dans la photo par GeoExif.</p>
+</details>
+<details><summary>Confidentialité et fonctionnement hors ligne</summary>
+<p>Vos photos restent sur votre appareil. Les adresses cherchées, la zone de carte affichée et les coordonnées à compléter sont envoyées à OpenStreetMap ou à l’IGN. Pour ne rien envoyer lors du traitement, choisissez «&nbsp;Ne pas changer&nbsp;» pour la ville et l’altitude.</p>
+<p>Après une première ouverture, GeoExif marche sans réseau, sauf la carte, la recherche d’adresse, la ville et l’altitude.</p>
+<p>Formats prévus&nbsp;: JPEG et HEIC. Pour un RAW, exportez d’abord la photo en JPEG ou en HEIC.</p>
+</details>
+</div></dialog>
+<script type="module" src="app.js"></script></body></html>

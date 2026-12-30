@@ -215,5 +215,12 @@ $('download').addEventListener('click', async () => {
     await new Promise(r => setTimeout(r, 400));
   }
 });
+// --- Aide
+const box = $('helpBox');
+$('help').addEventListener('click', () => { box.showModal(); document.documentElement.classList.add('locked'); });
+$('helpClose').addEventListener('click', () => box.close());
+box.addEventListener('click', e => { if (e.target === box) box.close(); }); // toucher en dehors ferme l'aide
+box.addEventListener('close', () => document.documentElement.classList.remove('locked'));
+
 refresh(); map.invalidateSize();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
