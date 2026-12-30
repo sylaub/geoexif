@@ -1,7 +1,8 @@
 import L from 'leaflet';
 import { coordinates, captureTime, readGPX, locate } from './lib.js';
 import { searchAddress, createLookup } from './services.js';
-import { inspect, write } from './metadata.js';
+import { inspect, write, readAll } from './metadata.js';
+import { render } from './viewer.js';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('geoexif.' + k)); } catch { return null; } },
@@ -124,12 +125,20 @@ function list() {
     name.textContent = p.file.name;
     if (p.info) detail.textContent = [p.info.type, `${p.info.w} × ${p.info.h}`, mo(p.file.size), p.info.date ? p.info.date.replace(/^(\d+):(\d+):(\d+)/, '$3/$2/$1') : 'sans date', contents(p.info)].join(' · ');
     note.textContent = p.note; note.className = 'note ' + p.state;
-    li.append(name, detail, note); return li;
+    li.append(name, detail, note);
+    if (p.info) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'alt small'; b.disabled = busy;
+      b.textContent = p.copy ? 'Comparer avant et après' : 'Voir les métadonnées';
+      b.setAttribute('aria-label', b.textContent + ' : ' + p.file.name);
+      b.onclick = () => openMeta(p); li.append(b);
+    }
+    return li;
   }));
 }
 function say(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 const ready = () => photos.filter(p => p.copy);
 function refresh() {
+  document.querySelectorAll('#list button').forEach(b => { b.disabled = busy; });
   $('mapPane').hidden = mode() !== 'map'; $('gpxPane').hidden = mode() !== 'gpx';
   $('replaceRow').hidden = mode() === 'keep' || mode() === 'remove';
   $('modeInfo').textContent = mode() === 'keep' ? 'La position des photos ne change pas.'
@@ -216,11 +225,24 @@ $('download').addEventListener('click', async () => {
   }
 });
 // --- Aide
-const box = $('helpBox');
-$('help').addEventListener('click', () => { box.showModal(); document.documentElement.classList.add('locked'); });
-$('helpClose').addEventListener('click', () => box.close());
-box.addEventListener('click', e => { if (e.target === box) box.close(); }); // toucher en dehors ferme l'aide
-box.addEventListener('close', () => document.documentElement.classList.remove('locked'));
+const openBox = box => { box.showModal(); box.scrollTop = 0; document.documentElement.classList.add('locked'); };
+for (const box of document.querySelectorAll('dialog')) {
+  box.querySelector('.bar button').addEventListener('click', () => box.close());
+  box.addEventListener('click', e => { if (e.target === box) box.close(); }); // toucher en dehors ferme la fenêtre
+  box.addEventListener('close', () => document.documentElement.classList.remove('locked'));
+}
+$('help').addEventListener('click', () => openBox($('helpBox')));
+
+// --- Métadonnées d'une photo
+let viewing = 0;
+async function openMeta(p) {
+  const id = ++viewing, body = $('metaBody');
+  $('metaTitle').textContent = p.file.name; body.textContent = 'Lecture…'; openBox($('metaBox'));
+  try {
+    const before = await readAll(p.file), after = p.copy ? await readAll(p.copy) : null;
+    if (id === viewing) render(body, before, after);
+  } catch (e) { if (id === viewing) body.textContent = 'Lecture impossible : ' + (e?.message ?? e); }
+}
 
 refresh(); map.invalidateSize();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

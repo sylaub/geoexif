@@ -41,6 +41,8 @@
 <p>Touchez Partager, puis «&nbsp;Enregistrer les images&nbsp;». Les originaux ne sont pas modifiés ; le nom des copies finit par «&nbsp;-gps&nbsp;», «&nbsp;-modif&nbsp;» ou «&nbsp;-sans-gps&nbsp;».</p></section>
 <footer><p>Vos photos restent sur cet appareil. Les adresses cherchées et les coordonnées des photos sont envoyées à OpenStreetMap et à l’IGN pour la carte, la ville et l’altitude.</p></footer>
 </main>
+<dialog id="metaBox" aria-labelledby="metaTitle"><div class="top bar"><h2 id="metaTitle"></h2><button type="button">Fermer</button></div>
+<div class="help" id="metaBody"></div></dialog>
 <dialog id="helpBox" aria-labelledby="helpTitle"><div class="top bar"><h2 id="helpTitle">Aide</h2><button id="helpClose" type="button">Fermer</button></div>
 <div class="help">
 <details open><summary>En bref</summary>
@@ -88,6 +90,10 @@
 <img class="shot" src="raccourci.png" width="1200" height="420" loading="lazy" alt="Le raccourci terminé : Recevoir Images depuis Feuille partagée, puis Enregistrer Entrée de raccourci dans GeoExif.">
 <p>Ensuite, dans GeoExif, touchez «&nbsp;Partager et enregistrer&nbsp;», puis «&nbsp;Enregistrer dans GeoExif&nbsp;». La première fois, acceptez l’accès à Photos.</p>
 <p>Faites un essai avec une seule photo, puis rajoutez la copie dans GeoExif pour vérifier son poids, sa date et sa position. Les noms des menus peuvent varier selon la version d’iOS.</p>
+</details>
+<details><summary>Vérifier les métadonnées</summary>
+<p>Dans la liste, «&nbsp;Voir les métadonnées&nbsp;» affiche tout ce que contient la photo. Après le traitement, le bouton devient «&nbsp;Comparer avant et après&nbsp;» et montre d’abord ce qui a été ajouté, modifié ou supprimé.</p>
+<p>Une même information peut apparaître plusieurs fois, en EXIF, XMP ou IPTC. C’est normal&nbsp;: chaque logiciel ne lit pas le même emplacement. Les noms inconnus de GeoExif restent en anglais.</p>
 </details>
 <details><summary>Que faire des originaux&nbsp;?</summary>
 <p>Vérifiez d’abord une ou deux copies sur le NAS. Vous pouvez ensuite supprimer les originaux de Photos.</p>

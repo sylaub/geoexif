@@ -1,5 +1,9 @@
 // Lecture et écriture avec ExifTool (WebAssembly), entièrement sur l'appareil.
-import { parseMetadata, writeMetadata } from '@uswriting/exiftool';
+import { parseMetadata as parseRaw, writeMetadata as writeRaw } from '@uswriting/exiftool';
+// La bibliothèque partage une seule instance : les appels passent l'un après l'autre.
+let turn = Promise.resolve();
+const alone = fn => (...args) => { const job = turn.then(() => fn(...args)); turn = job.catch(() => {}); return job; };
+const parseMetadata = alone(parseRaw), writeMetadata = alone(writeRaw);
 let wasm = null;
 function engine() {
   wasm ??= (async () => {
@@ -45,6 +49,21 @@ export async function inspect(file) {
     point: lat == null || lon == null ? null : { lat, lon, ele: r['GPS:GPSAltitude'] ?? null },
     has: { gps: lat != null || lon != null || r['GPS:GPSDestLatitude'] != null || r['XMP-exif:GPSDestLatitude'] != null,
       ...Object.fromEntries(Object.entries(FIELDS).map(([k, tags]) => [k, tags.some(t => !t.endsWith('Ref') && filled(r[t]))])) } };
+}
+
+// Toutes les métadonnées, valeurs lisibles, sauf les infos du fichier temporaire.
+export async function readAll(file) {
+  const out = await parseMetadata(file, { args: [...QUIET, '-json', '-a', '-struct', '-G1:4', '-c', '%.6f', '--System:all', '--ExifTool:all'], transform: JSON.parse, fetch: load });
+  if (!out.success) throw new Error(out.error);
+  const { SourceFile, ...raw } = out.data[0], data = {};
+  // Clé « groupe:balise », numérotée seulement si la balise se répète dans le même groupe.
+  for (const [k, v] of Object.entries(raw)) {
+    const parts = k.split(':'), key = parts[0] + ':' + parts[parts.length - 1];
+    let name = key, n = 2;
+    while (name in data) name = key + ':' + n++;
+    data[name] = v;
+  }
+  return data;
 }
 
 function positionTags(p) {

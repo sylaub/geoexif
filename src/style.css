@@ -34,3 +34,8 @@ dialog::backdrop{background:#0009}.bar{position:sticky;top:0;z-index:1;backgroun
 .help{padding:4px 16px 20px}details{border-bottom:1px solid var(--line)}summary{font-weight:600;padding:14px 0;cursor:pointer}
 .help ol,.help ul{list-style:revert;margin:0 0 12px;padding-left:24px}.help li{border:0;padding:3px 0}
 .shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;margin:0 0 14px}
+.small{min-height:44px;font-size:15px;padding:8px 14px;margin-top:8px}#metaTitle{overflow-wrap:anywhere;min-width:0}.bar button{flex:none}
+h3{font-size:18px;margin:16px 0 8px}#metaBody{padding-top:14px}dl{margin:0 0 12px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);font-size:15px}dt,dd{margin:0;padding:7px 8px 7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+dt{color:var(--soft)}.tag small,.change>small{display:block;font-weight:400;font-size:13px;color:var(--soft)}.change{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
+.head{display:flex;justify-content:space-between;gap:10px;align-items:start;font-weight:600}.badge{flex:none;font-size:13px;border:1px solid currentColor;border-radius:99px;padding:1px 9px}.add,.new{color:var(--ok)}.del,.old{color:var(--bad)}.old,.new{font-size:15px}
+.tab{background:none;color:inherit;border:1px solid var(--line)}.tab[aria-pressed=true]{background:var(--ink);color:var(--card)}
