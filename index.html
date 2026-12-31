@@ -5,74 +5,78 @@
 <meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="GeoExif">
 <meta name="theme-color" content="#F4EDE0" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0f2a31" media="(prefers-color-scheme: dark)">
 <title>GeoExif</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
-<link rel="stylesheet" href="style.css"></head><body><main>
-<header><div class="top"><h1>GeoExif</h1><button id="help" class="alt" type="button" aria-haspopup="dialog">Aide</button></div><p>Ajoute, corrige ou supprime la localisation de vos photos, sans les envoyer nulle part.</p></header>
-<div id="status" role="status"></div>
-<section><h2>1. Photos</h2>
-<label for="pick">Ajouter des photos</label><input id="pick" type="file" accept="image/*" multiple>
-<p>Dans le sélecteur, touchez Options, puis Format «&nbsp;Actuel&nbsp;».</p>
-<ul id="list"></ul><button id="clear" class="alt" type="button">Vider la liste</button></section>
-<section><h2>2. Localisation</h2>
-<div class="modes" role="radiogroup" aria-label="Source de la position"><label><input type="radio" name="mode" value="map">Carte</label><label><input type="radio" name="mode" value="gpx">Trace GPX</label><label><input type="radio" name="mode" value="keep">Ne pas changer</label><label><input type="radio" name="mode" value="remove">Supprimer</label></div>
-<p id="modeInfo" role="status"></p>
-<div id="mapPane">
-<form id="search"><label for="query">Adresse ou lieu</label><div class="row"><input id="query" type="search" enterkeyhint="search" autocomplete="off"><button id="find">Chercher</button></div></form>
-<p id="searchInfo" role="status"></p><div id="results"></div>
-<button id="locate" class="alt wide" type="button">Localisez-moi</button>
-<div class="mapbox"><div id="map"></div><div class="cross"></div></div>
-<label for="coords">Coordonnées (latitude, longitude)</label><input id="coords" type="text" autocomplete="off" placeholder="43.2965, 5.3698"></div>
-<div id="gpxPane" hidden>
-<label for="gpx">Fichier GPX</label><input id="gpx" type="file"><p id="gpxInfo"></p>
+<link rel="stylesheet" href="style.css"></head><body><main id="app">
+<header><h1>GeoExif</h1><span class="version"></span>
+<div class="tools"><label id="pickLabel" class="btn" for="pick">Ajouter des photos</label><input id="pick" type="file" accept="image/*" multiple>
+<button id="gpxOpen" class="alt" type="button" aria-haspopup="dialog">Trace GPX</button><button id="extraOpen" class="alt" type="button" aria-haspopup="dialog">Compléments</button><button id="help" class="alt" type="button" aria-haspopup="dialog">Aide</button></div></header>
+<div id="left"><div class="mapbox"><div id="map"></div><div id="cross" hidden></div>
+<div id="finder"><form id="search"><div class="row"><input id="query" type="search" enterkeyhint="search" autocomplete="off" placeholder="Adresse ou lieu" aria-label="Adresse ou lieu"><button id="find">Chercher</button></div></form>
+<div class="row"><input id="coords" type="text" autocomplete="off" aria-label="Coordonnées : latitude, longitude"><button id="locate" class="alt" type="button">Ma position</button></div>
+<p id="searchInfo" role="status"></p><div id="results"></div></div>
+<button id="fit" class="alt" type="button" aria-label="Voir toutes les photos sur la carte">Tout</button><div id="note"></div></div>
+<div id="time" aria-hidden="true"><div id="bar"></div><div id="ticks"></div></div></div>
+<div id="side"><div id="intro"><h2>Commencez par ajouter vos photos</h2><p>Dans le sélecteur, touchez Options, choisissez le format «&nbsp;Actuel&nbsp;» et laissez «&nbsp;Localisation&nbsp;» activée.</p><p>GeoExif les place sur la carte à partir de leur position ou d’une trace GPX. Vous placez les autres.</p><p>Vos photos restent sur cet appareil et les originaux ne sont jamais modifiés.</p></div>
+<div id="chips"></div><ul id="list"></ul><section id="act"></section>
+<div id="foot"><p id="say" role="status"></p><button id="undo" class="alt" type="button">Annuler</button><button id="run" type="button"></button>
+<div id="out" hidden><button id="share" type="button"></button><button id="download" class="alt" type="button">Fichiers</button></div></div></div>
+</main>
+<dialog id="gpxBox" aria-labelledby="gpxTitle"><div class="top bar"><h2 id="gpxTitle">Trace GPX</h2><button type="button">Fermer</button></div><div class="help form">
+<label for="gpx">Fichier GPX</label><input id="gpx" type="file"><p id="gpxInfo" role="status"></p><button id="gpxDrop" class="alt wide" type="button" hidden>Retirer la trace</button>
 <label for="zone">Fuseau réglé sur l’appareil photo</label><select id="zone"></select>
 <div class="duo"><div><label for="clock">Correction d’horloge (secondes)</label><input id="clock" type="number" step="1" value="0"></div>
-<div><label for="gap">Écart maximal (minutes)</label><input id="gap" type="number" min="1" max="1440" value="10"></div></div></div>
-<label class="check" id="replaceRow"><input type="checkbox" id="replace">Remplacer un GPS déjà présent</label></section>
-<section><h2>3. Compléments</h2>
+<div><label for="gap">Écart maximal (minutes)</label><input id="gap" type="number" min="1" max="1440" value="10"></div></div>
+<label class="check"><input type="checkbox" id="replace">Préférer la trace à la position déjà dans la photo</label></div></dialog>
+<dialog id="extraBox" aria-labelledby="extraTitle"><div class="top bar"><h2 id="extraTitle">Compléments</h2><button type="button">Fermer</button></div><div class="help form">
+<p>Ces réglages s’appliquent à toutes les photos traitées.</p>
 <div class="duo"><div><label for="place">Ville, région et pays</label><select id="place"><option value="fill">Compléter</option><option value="keep">Ne pas changer</option><option value="remove">Supprimer</option></select></div>
 <div><label for="altitude">Altitude du sol (IGN, France)</label><select id="altitude"><option value="fill">Compléter</option><option value="keep">Ne pas changer</option><option value="remove">Supprimer</option></select></div></div>
 <label for="artist">Auteur</label><div class="row field"><input id="artist" type="text" autocomplete="off"><label class="check"><input type="checkbox" id="artistRemove" aria-label="Supprimer : Auteur">Supprimer</label></div>
 <label for="copyright">Copyright</label><div class="row field"><input id="copyright" type="text" autocomplete="off"><label class="check"><input type="checkbox" id="copyrightRemove" aria-label="Supprimer : Copyright">Supprimer</label></div>
 <label for="caption">Description</label><div class="row field"><input id="caption" type="text" autocomplete="off"><label class="check"><input type="checkbox" id="captionRemove" aria-label="Supprimer : Description">Supprimer</label></div>
-<p>Un champ vide laisse la photo inchangée.</p></section>
-<section><h2>4. Traiter et enregistrer</h2><p id="hint"></p>
-<button id="run" class="wide" type="button">Traiter les photos</button>
-<button id="share" class="wide" type="button">Partager et enregistrer</button>
-<button id="download" class="wide alt" type="button">Télécharger dans Fichiers</button>
-<p>Touchez Partager, puis «&nbsp;Enregistrer les images&nbsp;». Les originaux ne sont pas modifiés ; le nom des copies finit par «&nbsp;-gps&nbsp;», «&nbsp;-modif&nbsp;» ou «&nbsp;-sans-gps&nbsp;».</p></section>
-<footer><p>Vos photos restent sur cet appareil. Les adresses cherchées et les coordonnées des photos sont envoyées à OpenStreetMap et à l’IGN pour la carte, la ville et l’altitude.</p><p class="version"></p></footer>
-</main>
+<p>Un champ vide laisse la photo inchangée.</p>
+<p>Pour supprimer la position, sélectionnez les photos puis touchez «&nbsp;Sans position&nbsp;». La ville se supprime ici.</p></div></dialog>
 <dialog id="metaBox" aria-labelledby="metaTitle"><div class="top bar"><h2 id="metaTitle"></h2><button type="button">Fermer</button></div>
 <div class="help" id="metaBody"></div></dialog>
 <dialog id="helpBox" aria-labelledby="helpTitle"><div class="top bar"><h2 id="helpTitle">Aide</h2><button id="helpClose" type="button">Fermer</button></div>
 <div class="help">
 <details open><summary>En bref</summary>
-<ol><li>Ajoutez vos photos. Dans le sélecteur, touchez Options, puis Format «&nbsp;Actuel&nbsp;».</li>
-<li>Choisissez la position&nbsp;: carte, trace GPX, ne pas changer ou supprimer.</li>
-<li>Remplissez les compléments si vous le souhaitez.</li>
-<li>Touchez «&nbsp;Traiter les photos&nbsp;», puis «&nbsp;Partager et enregistrer&nbsp;».</li>
+<ol><li>Ajoutez vos photos. Dans le sélecteur, touchez Options, puis Format «&nbsp;Actuel&nbsp;», avec «&nbsp;Localisation&nbsp;» activée.</li>
+<li>Si vous avez une trace, chargez-la avec «&nbsp;Trace GPX&nbsp;».</li>
+<li>Regardez la carte. Les photos restées sans position sont déjà sélectionnées&nbsp;: placez-les.</li>
+<li>Touchez «&nbsp;Compléments&nbsp;» pour la ville, l’altitude, l’auteur, etc.</li>
+<li>Touchez «&nbsp;Traiter&nbsp;», puis «&nbsp;Enregistrer&nbsp;».</li>
 <li>Envoyez les copies sur le NAS avec Synology Photos.</li></ol>
 <p>GeoExif crée des copies. Vos originaux ne sont jamais modifiés, et l’image n’est pas recompressée.</p>
+<p>Le nom des copies finit par «&nbsp;-gps&nbsp;», «&nbsp;-sans-gps&nbsp;» si la position a été supprimée, ou «&nbsp;-modif&nbsp;» si elle n’a pas changé.</p>
 </details>
 <details><summary>Pourquoi choisir le format «&nbsp;Actuel&nbsp;»&nbsp;?</summary>
 <p>Avec «&nbsp;Automatique&nbsp;», iOS peut convertir la photo, ce qui change son format ou son poids. «&nbsp;Actuel&nbsp;» transmet le fichier tel quel.</p>
 <p>Laissez aussi «&nbsp;Localisation&nbsp;» activée dans ces options. Sinon, une position déjà présente n’est pas transmise à GeoExif.</p>
 </details>
 <details><summary>Placer la position sur la carte</summary>
-<ul><li>Cherchez une adresse ou un lieu, touchez «&nbsp;Localisez-moi&nbsp;», déplacez la carte sous la croix, touchez un point ou saisissez des coordonnées.</li>
-<li>Le bouton en haut à droite de la carte change le fond&nbsp;: OpenStreetMap, Plan IGN ou photo aérienne.</li>
-<li>La même position est donnée à toutes les photos de la liste. Pour plusieurs lieux, faites un lot par lieu.</li>
-<li>Une position déjà présente est conservée, sauf si vous cochez «&nbsp;Remplacer un GPS déjà présent&nbsp;».</li></ul>
+<ul><li>Sur la carte, rond bleu&nbsp;: position déjà dans la photo&nbsp;; carré vert&nbsp;: calée sur la trace&nbsp;; violet&nbsp;: placée à la main.</li>
+<li>Touchez les compteurs pour filtrer la liste, une photo pour voir ses détails, ou un repère pour retrouver sa photo.</li>
+<li>Cochez une ou plusieurs photos, puis choisissez&nbsp;: placer sur la carte, comme la précédente, fin de la trace ou sans position.</li>
+<li>Pour placer, déplacez la carte sous la croix, cherchez une adresse, saisissez des coordonnées ou touchez «&nbsp;Ma position&nbsp;».</li>
+<li>Si une photo a plusieurs positions possibles, touchez-la pour choisir&nbsp;: Photo, Trace ou Carte.</li>
+<li>«&nbsp;Annuler&nbsp;» revient sur la dernière position choisie.</li>
+<li>Le bouton en forme de calques change le fond&nbsp;: OpenStreetMap, Plan IGN ou photo aérienne.</li></ul>
+<p>GeoExif ne distingue pas une position ajoutée par iOS d’un GPS enregistré par l’appareil&nbsp;: les deux sont «&nbsp;déjà dans la photo&nbsp;».</p>
 </details>
 <details><summary>Utiliser une trace GPX</summary>
-<p>GeoExif compare l’heure de chaque photo à celle de la trace et calcule la position.</p>
-<ul><li>Fuseau&nbsp;: celui réglé sur l’appareil photo au moment de la prise de vue. Il est ignoré si la photo indique déjà le sien.</li>
-<li>Correction d’horloge&nbsp;: nombre de secondes à ajouter à l’heure de l’appareil. Si l’appareil retarde de 30 secondes, saisissez 30&nbsp;; s’il avance, saisissez -30.</li>
-<li>Écart maximal&nbsp;: au-delà de cette durée entre la photo et le point le plus proche, la photo n’est pas localisée.</li></ul>
+<p>GeoExif compare l’heure de chaque photo à celle de la trace et calcule la position. La frise sous la carte montre la durée de la trace, en vert, et l’heure de chaque photo.</p>
+<ul><li>Si toutes les photos sont décalées sur la frise, vérifiez le fuseau ou la correction d’horloge.</li>
+<li>Fuseau&nbsp;: celui réglé sur l’appareil photo au moment de la prise de vue. Il est ignoré si la photo indique déjà le sien.</li>
+<li>Correction d’horloge&nbsp;: nombre de secondes à ajouter à l’heure de l’appareil. S’il retarde de 30 secondes, saisissez 30&nbsp;; s’il avance, saisissez -30.</li>
+<li>Écart maximal&nbsp;: au-delà de cette durée entre la photo et le point le plus proche, la photo reste à placer.</li>
+<li>Une position déjà dans la photo est gardée, sauf si vous cochez «&nbsp;Préférer la trace&nbsp;».</li></ul>
 <p>Astuce&nbsp;: photographiez l’heure affichée par votre téléphone au début de la sortie. Vous connaîtrez ainsi le décalage exact.</p>
 </details>
 <details><summary>Compléments et suppression</summary>
 <ul><li>Compléter&nbsp;: ajoute la ville, le pays ou l’altitude à partir de la position, sans remplacer ce qui existe, sauf si la position change.</li>
 <li>Supprimer&nbsp;: efface l’information de la copie. GeoExif relit ensuite la copie pour le vérifier.</li>
+<li>Pour supprimer la position, sélectionnez les photos et touchez «&nbsp;Sans position&nbsp;». L’altitude part avec elle.</li>
+<li>Pour modifier seulement l’auteur d’une photo non localisée, choisissez aussi «&nbsp;Sans position&nbsp;».</li>
 <li>L’altitude de l’IGN est celle du sol, surtout fiable en France.</li>
 <li>L’auteur et le copyright sont retenus d’une fois sur l’autre. Les choix «&nbsp;Supprimer&nbsp;» ne le sont pas.</li></ul>
 <p>Avant de publier une photo sans révéler le lieu, supprimez à la fois la position et la ville.</p>
@@ -88,11 +92,11 @@
 <li>Dans l’action, touchez le mot «&nbsp;Entrée&nbsp;» en bleu pâle, puis choisissez «&nbsp;Entrée de raccourci&nbsp;». Tant qu’il reste pâle, la case est vide et rien n’est enregistré.</li></ol>
 <p>Résultat attendu&nbsp;:</p>
 <img class="shot" src="raccourci.png" width="1200" height="420" loading="lazy" alt="Le raccourci terminé : Recevoir Images depuis Feuille partagée, puis Enregistrer Entrée de raccourci dans GeoExif.">
-<p>Ensuite, dans GeoExif, touchez «&nbsp;Partager et enregistrer&nbsp;», puis «&nbsp;Enregistrer dans GeoExif&nbsp;». La première fois, acceptez l’accès à Photos.</p>
+<p>Ensuite, dans GeoExif, touchez «&nbsp;Enregistrer&nbsp;», puis «&nbsp;Enregistrer dans GeoExif&nbsp;». La première fois, acceptez l’accès à Photos.</p>
 <p>Faites un essai avec une seule photo, puis rajoutez la copie dans GeoExif pour vérifier son poids, sa date et sa position. Les noms des menus peuvent varier selon la version d’iOS.</p>
 </details>
 <details><summary>Vérifier les métadonnées</summary>
-<p>Dans la liste, «&nbsp;Voir les métadonnées&nbsp;» affiche tout ce que contient la photo. Après le traitement, le bouton devient «&nbsp;Comparer avant et après&nbsp;» et montre d’abord ce qui a été ajouté, modifié ou supprimé.</p>
+<p>Touchez une photo dans la liste. «&nbsp;Voir les métadonnées&nbsp;» affiche tout ce que contient la photo. Après le traitement, le bouton devient «&nbsp;Comparer avant et après&nbsp;» et montre d’abord ce qui a été ajouté, modifié ou supprimé.</p>
 <p>Une même information peut apparaître plusieurs fois, en EXIF, XMP ou IPTC. C’est normal&nbsp;: chaque logiciel ne lit pas le même emplacement. Les noms inconnus de GeoExif restent en anglais.</p>
 </details>
 <details><summary>Que faire des originaux&nbsp;?</summary>
@@ -100,13 +104,14 @@
 <p>Gardez ceux que vous voudrez retoucher&nbsp;: la copie contient l’image finale, sans l’historique des retouches ni le RAW.</p>
 </details>
 <details><summary>En cas de problème</summary>
-<ul><li>«&nbsp;Hors de la trace GPX&nbsp;»&nbsp;: vérifiez le fuseau, la correction d’horloge et l’écart maximal.</li>
-<li>«&nbsp;Pas de date de prise de vue&nbsp;»&nbsp;: utilisez la carte pour cette photo.</li>
+<ul><li>Aucune photo sur la trace&nbsp;: vérifiez la date du GPX, le fuseau, la correction d’horloge et l’écart maximal.</li>
+<li>Photo sans date&nbsp;: la trace ne peut pas la localiser, placez-la sur la carte.</li>
+<li>«&nbsp;À traiter à nouveau&nbsp;»&nbsp;: vous avez changé un réglage ou une position après le traitement.</li>
 <li>Ville ou altitude indisponible&nbsp;: la position est quand même écrite. Vérifiez la connexion et réessayez plus tard.</li>
-<li>«&nbsp;Localisez-moi&nbsp;» ne répond pas&nbsp;: autorisez la position pour Safari dans Réglages, Confidentialité et sécurité, Service de localisation.</li>
+<li>«&nbsp;Ma position&nbsp;» ne répond pas&nbsp;: autorisez la position pour Safari dans Réglages, Confidentialité et sécurité, Service de localisation.</li>
 <li>Pendant un traitement, l’écran reste allumé. Ne verrouillez pas l’appareil et ne changez pas d’app&nbsp;: iOS mettrait GeoExif en pause.</li>
 <li>L’app se ferme pendant un gros lot&nbsp;: traitez moins de photos à la fois.</li>
-<li>Une nouveauté n’apparaît pas&nbsp;: fermez complètement l’app et rouvrez-la. Le numéro de version est indiqué en bas de la page et de cette aide.</li></ul>
+<li>Une nouveauté n’apparaît pas&nbsp;: fermez complètement l’app et rouvrez-la. Le numéro de version est indiqué en haut de l’écran et en bas de cette aide.</li></ul>
 <p>Photos peut afficher «&nbsp;Enregistré depuis Safari&nbsp;». Cette mention vient d’iOS et n’est pas écrite dans la photo par GeoExif.</p>
 </details>
 <details><summary>Confidentialité et fonctionnement hors ligne</summary>
