@@ -39,7 +39,7 @@
 <button id="share" class="wide" type="button">Partager et enregistrer</button>
 <button id="download" class="wide alt" type="button">Télécharger dans Fichiers</button>
 <p>Touchez Partager, puis «&nbsp;Enregistrer les images&nbsp;». Les originaux ne sont pas modifiés ; le nom des copies finit par «&nbsp;-gps&nbsp;», «&nbsp;-modif&nbsp;» ou «&nbsp;-sans-gps&nbsp;».</p></section>
-<footer><p>Vos photos restent sur cet appareil. Les adresses cherchées et les coordonnées des photos sont envoyées à OpenStreetMap et à l’IGN pour la carte, la ville et l’altitude.</p></footer>
+<footer><p>Vos photos restent sur cet appareil. Les adresses cherchées et les coordonnées des photos sont envoyées à OpenStreetMap et à l’IGN pour la carte, la ville et l’altitude.</p><p class="version"></p></footer>
 </main>
 <dialog id="metaBox" aria-labelledby="metaTitle"><div class="top bar"><h2 id="metaTitle"></h2><button type="button">Fermer</button></div>
 <div class="help" id="metaBody"></div></dialog>
@@ -104,8 +104,9 @@
 <li>«&nbsp;Pas de date de prise de vue&nbsp;»&nbsp;: utilisez la carte pour cette photo.</li>
 <li>Ville ou altitude indisponible&nbsp;: la position est quand même écrite. Vérifiez la connexion et réessayez plus tard.</li>
 <li>«&nbsp;Localisez-moi&nbsp;» ne répond pas&nbsp;: autorisez la position pour Safari dans Réglages, Confidentialité et sécurité, Service de localisation.</li>
+<li>Pendant un traitement, l’écran reste allumé. Ne verrouillez pas l’appareil et ne changez pas d’app&nbsp;: iOS mettrait GeoExif en pause.</li>
 <li>L’app se ferme pendant un gros lot&nbsp;: traitez moins de photos à la fois.</li>
-<li>Une nouveauté n’apparaît pas&nbsp;: fermez complètement l’app et rouvrez-la.</li></ul>
+<li>Une nouveauté n’apparaît pas&nbsp;: fermez complètement l’app et rouvrez-la. Le numéro de version est indiqué en bas de la page et de cette aide.</li></ul>
 <p>Photos peut afficher «&nbsp;Enregistré depuis Safari&nbsp;». Cette mention vient d’iOS et n’est pas écrite dans la photo par GeoExif.</p>
 </details>
 <details><summary>Confidentialité et fonctionnement hors ligne</summary>
@@ -113,5 +114,6 @@
 <p>Après une première ouverture, GeoExif marche sans réseau, sauf la carte, la recherche d’adresse, la ville et l’altitude.</p>
 <p>Formats prévus&nbsp;: JPEG et HEIC. Pour un RAW, exportez d’abord la photo en JPEG ou en HEIC.</p>
 </details>
+<p class="version"></p>
 </div></dialog>
 <script type="module" src="app.js"></script></body></html>

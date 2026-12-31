@@ -3,6 +3,8 @@ import { coordinates, captureTime, readGPX, locate } from './lib.js';
 import { searchAddress, createLookup } from './services.js';
 import { inspect, write, readAll } from './metadata.js';
 import { render } from './viewer.js';
+import { keepAwake } from './awake.js';
+import { version } from './package.json';
 
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('geoexif.' + k)); } catch { return null; } },
@@ -138,6 +140,7 @@ function list() {
 function say(text, error = false) { $('status').textContent = text; $('status').classList.toggle('error', error); }
 const ready = () => photos.filter(p => p.copy);
 function refresh() {
+  keepAwake(busy);
   document.querySelectorAll('#list button').forEach(b => { b.disabled = busy; });
   $('mapPane').hidden = mode() !== 'map'; $('gpxPane').hidden = mode() !== 'gpx';
   $('replaceRow').hidden = mode() === 'keep' || mode() === 'remove';
@@ -244,5 +247,6 @@ async function openMeta(p) {
   } catch (e) { if (id === viewing) body.textContent = 'Lecture impossible : ' + (e?.message ?? e); }
 }
 
+document.querySelectorAll('.version').forEach(e => { e.textContent = 'Version ' + version; });
 refresh(); map.invalidateSize();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

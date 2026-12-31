@@ -39,3 +39,4 @@ h3{font-size:18px;margin:16px 0 8px}#metaBody{padding-top:14px}dl{margin:0 0 12p
 dt{color:var(--soft)}.tag small,.change>small{display:block;font-weight:400;font-size:13px;color:var(--soft)}.change{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;overflow-wrap:anywhere}
 .head{display:flex;justify-content:space-between;gap:10px;align-items:start;font-weight:600}.badge{flex:none;font-size:13px;border:1px solid currentColor;border-radius:99px;padding:1px 9px}.add,.new{color:var(--ok)}.del,.old{color:var(--bad)}.old,.new{font-size:15px}
 .tab{background:none;color:inherit;border:1px solid var(--line)}.tab[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.help .version{margin-top:16px;font-size:15px}
