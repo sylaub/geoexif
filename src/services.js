@@ -33,8 +33,9 @@ export function createLookup() {
   }
   return {
     down: kind => failures[kind] >= 2,
+    // Environ 100 m suffisent pour trouver la ville : la position exacte n'est pas envoyée.
     place: p => once('place', p.lat.toFixed(3) + '/' + p.lon.toFixed(3), async () => {
-      const a = (await nominatim(`reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${p.lat.toFixed(6)}&lon=${p.lon.toFixed(6)}`)).address;
+      const a = (await nominatim(`reverse?format=jsonv2&zoom=14&accept-language=fr&lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`)).address;
       if (!a) return null;
       const city = a.city ?? a.town ?? a.village ?? a.municipality ?? a.hamlet ?? null;
       const place = { city, region: a.state ?? a.region ?? null, country: a.country ?? null, code: a.country_code?.toUpperCase() ?? null };

@@ -22,7 +22,7 @@ let items = [], onPin = () => {}, placing = false, exact = null, onMove = () => 
 export function setTrack(points, label) {
   const ll = points ? points.map(p => [p.lat, p.lon]) : [];
   halo.setLatLngs(ll); line.setLatLngs(ll);
-  if (ll.length) end.setLatLng(ll[ll.length - 1]).setContent(document.createTextNode(label).textContent).addTo(map); else end.remove();
+  if (ll.length) end.setLatLng(ll[ll.length - 1]).setContent(h('span', {}, label)).addTo(map); else end.remove();
 }
 // items : { n, lat, lon, kind, on, dim, photo }
 export function setPins(list, handler) { items = list; onPin = handler; drawPins(); }

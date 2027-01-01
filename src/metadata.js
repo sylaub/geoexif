@@ -1,21 +1,6 @@
 // Lecture et écriture avec ExifTool (WebAssembly), entièrement sur l'appareil.
-import { parseMetadata as parseRaw, writeMetadata as writeRaw } from '@uswriting/exiftool';
-// La bibliothèque partage une seule instance : les appels passent l'un après l'autre.
-let turn = Promise.resolve();
-const alone = fn => (...args) => { const job = turn.then(() => fn(...args)); turn = job.catch(() => {}); return job; };
-const parseMetadata = alone(parseRaw), writeMetadata = alone(writeRaw);
-let wasm = null;
-function engine() {
-  wasm ??= (async () => {
-    const r = await fetch('exiftool.bin');
-    if (!r.ok) throw new Error('Moteur introuvable (' + r.status + ').');
-    return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  })();
-  wasm.catch(() => { wasm = null; });
-  return wasm;
-}
-const load = async () => new Response(await engine(), { headers: { 'Content-Type': 'application/wasm' } });
-// -q -q masque les simples avertissements (la bibliothèque les prend pour des échecs) ; les erreurs restent signalées.
+import { read, change } from './engine.js';
+// -q -q masque les simples avertissements (le moteur les prend pour des échecs) ; les erreurs restent signalées.
 const QUIET = ['-q', '-q'];
 // Toutes les balises où chaque info peut se trouver : elles servent à la détecter et à la supprimer.
 const FIELDS = {
@@ -37,9 +22,7 @@ const TAGS = [...QUIET, '-a', '-struct', '-json', '-n', '-G1', '-FileType', '-MI
 
 const filled = v => v != null && String(v).trim() !== '';
 export async function inspect(file) {
-  const out = await parseMetadata(file, { args: TAGS, transform: JSON.parse, fetch: load });
-  if (!out.success) throw new Error(out.error);
-  const r = out.data[0], short = {};
+  const r = await read(file, TAGS), short = {};
   for (const [k, v] of Object.entries(r)) short[k.split(':').pop()] ??= v;
   const sign = (v, ref, neg) => v == null ? null : String(ref ?? '').toUpperCase().startsWith(neg) ? -Math.abs(v) : v;
   const lat = sign(r['GPS:GPSLatitude'], r['GPS:GPSLatitudeRef'], 'S') ?? r['XMP-exif:GPSLatitude'] ?? null;
@@ -53,9 +36,7 @@ export async function inspect(file) {
 
 // Toutes les métadonnées, valeurs lisibles, sauf les infos du fichier temporaire.
 export async function readAll(file) {
-  const out = await parseMetadata(file, { args: [...QUIET, '-json', '-a', '-struct', '-G1:4', '-c', '%.6f', '--System:all', '--ExifTool:all'], transform: JSON.parse, fetch: load });
-  if (!out.success) throw new Error(out.error);
-  const { SourceFile, ...raw } = out.data[0], data = {};
+  const { SourceFile, ...raw } = await read(file, [...QUIET, '-json', '-a', '-struct', '-G1:4', '-c', '%.6f', '--System:all', '--ExifTool:all']), data = {};
   // Clé « groupe:balise », numérotée seulement si la balise se répète dans le même groupe.
   for (const [k, v] of Object.entries(raw)) {
     const parts = k.split(':'), key = parts[0] + ':' + parts[parts.length - 1];
@@ -102,10 +83,9 @@ function removalTags(remove) {
 }
 
 async function attempt(file, before, tags, { point, remove, suffix }) {
-  const out = await writeMetadata(file, tags, { args: QUIET, fetch: load });
-  if (!out.success) throw new Error(out.error);
+  const data = await change(file, QUIET, tags);
   const name = file.name.replace(/(\.[^.]+)?$/, (_, ext) => suffix + (ext ?? ''));
-  const copy = new File([out.data], name, { type: before.mime || file.type, lastModified: file.lastModified });
+  const copy = new File([data], name, { type: before.mime || file.type, lastModified: file.lastModified });
   // Relecture : on ne garde la copie que si la position y est et si le reste n'a pas bougé.
   const after = await inspect(copy);
   if (after.w !== before.w || after.h !== before.h || after.date !== before.date) throw new Error('La copie ne correspond pas à l’original.');
