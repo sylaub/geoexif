@@ -13,7 +13,7 @@ L.control.layers(layers, null, { position: 'topright' }).addTo(map);
 map.on('baselayerchange', e => store.set('layer', e.name));
 
 const halo = L.polyline([], { color: '#fff', weight: 9, interactive: false }).addTo(map);
-const line = L.polyline([], { color: '#1d7a4c', weight: 5, interactive: false }).addTo(map);
+const line = L.polyline([], { color: '#1B7A4B', weight: 5, interactive: false }).addTo(map);
 map.createPane('label').style.zIndex = 590; // sous les repères
 const end = L.tooltip({ pane: 'label', permanent: true, direction: 'bottom', offset: [0, 14], className: 'end', interactive: false });
 const pins = L.layerGroup().addTo(map);
