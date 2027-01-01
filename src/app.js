@@ -105,8 +105,8 @@ function row(p, set) {
   const status = k === 'none' && p.info.has.gps ? 'Position à supprimer' : NAMES[k];
   const li = h('li', { class: highlighted(p) ? 'on' : '' },
     h('label', { class: 'ck' }, h('input', { type: 'checkbox', id: id + 'c', checked: sel.has(p), disabled: busy, 'aria-label': `Sélectionner la photo ${n}`, onchange: e => { e.target.checked ? sel.add(p) : sel.delete(p); draw(); } })),
-    h('button', { type: 'button', class: 'rowBtn', id: id + 'b', 'aria-expanded': String(isOpen), onclick: () => { open = isOpen ? null : p; draw(); const q = open && !placing && position(p); if (q) M.show(q); } }, picture,
-      h('span', {}, h('b', {}, `${n}. ${p.file.name}`), h('span', {}, hhmm(p) + ' · ', h('span', { class: 'st ' + k }, status)), stale ? h('span', { class: 'note' }, 'Modifiée depuis le traitement : à traiter à nouveau') : p.note ? h('span', { class: 'note ' + p.state }, p.note) : null)));
+    h('button', { type: 'button', class: 'rowBtn', id: id + 'b', 'aria-expanded': String(isOpen), onclick: () => { open = isOpen ? null : p; draw(); if (open) $(id + 'b').closest('li').scrollIntoView({ block: 'nearest' }); const q = open && !placing && position(p); if (q) M.show(q); } }, picture,
+      h('span', {}, h('b', {}, `${n}. ${p.file.name}`), h('span', {}, hhmm(p) + ' · ', h('span', { class: 'st ' + k }, status)), stale ? h('span', { class: 'note' }, 'Modifiée depuis le traitement : à traiter à nouveau') : p.note ? h('span', { class: 'note ' + p.state }, p.note) : null), h('span', { class: 'info' }, icon('info'))));
   if (isOpen) {
     const o = options(p), many = ['own', 'gpx', 'man'].filter(x => o[x]);
     const pick = (x, text) => button(text, () => { keep(); p.pref = x; draw(); }, { class: 'tab', 'aria-pressed': String(k === x) });
