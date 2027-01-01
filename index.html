@@ -7,18 +7,18 @@
 <title>GeoExif</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
 <link rel="stylesheet" href="style.css"></head><body><main id="app">
 <header><h1>GeoExif</h1><span class="version"></span>
-<div class="tools"><label id="pickLabel" class="btn" for="pick">Ajouter des photos</label><input id="pick" type="file" accept="image/*" multiple>
-<button id="gpxOpen" class="alt" type="button" aria-haspopup="dialog">Trace GPX</button><button id="extraOpen" class="alt" type="button" aria-haspopup="dialog">Compléments</button><button id="help" class="alt" type="button" aria-haspopup="dialog">Aide</button></div></header>
+<div class="tools"><label id="pickLabel" class="btn main" for="pick" data-icon="photo">Ajouter</label><input id="pick" type="file" accept="image/*" multiple>
+<button id="gpxOpen" type="button" aria-haspopup="dialog" data-icon="route">Trace GPX</button><button id="extraOpen" type="button" aria-haspopup="dialog" data-icon="sliders">Compléments</button><button id="help" type="button" aria-haspopup="dialog" data-icon="help">Aide</button></div></header>
 <div id="left"><div class="mapbox"><div id="map"></div><div id="cross" hidden></div>
-<div id="finder"><form id="search"><div class="row"><input id="query" type="search" enterkeyhint="search" autocomplete="off" placeholder="Adresse ou lieu" aria-label="Adresse ou lieu"><button id="find">Chercher</button></div></form>
-<div class="row"><input id="coords" type="text" autocomplete="off" aria-label="Coordonnées : latitude, longitude"><button id="locate" class="alt" type="button">Ma position</button></div>
+<div id="finder"><form id="search"><div class="row"><input id="query" type="search" enterkeyhint="search" autocomplete="off" placeholder="Adresse ou lieu" aria-label="Adresse ou lieu"><button id="find" data-icon="search">Chercher</button></div></form>
+<div class="row"><input id="coords" type="text" autocomplete="off" aria-label="Coordonnées : latitude, longitude"><button id="locate" type="button" data-icon="locate">Ma position</button></div>
 <p id="searchInfo" role="status"></p><div id="results"></div></div>
-<button id="fit" class="alt" type="button" aria-label="Voir toutes les photos sur la carte">Tout</button><div id="note"></div></div>
+<button id="fit" type="button" aria-label="Voir toutes les photos sur la carte" data-icon="expand"></button><div id="note"></div></div>
 <div id="time" aria-hidden="true"><div id="bar"></div><div id="ticks"></div></div></div>
 <div id="side"><div id="intro"><h2>Commencez par ajouter vos photos</h2><p>Dans le sélecteur, touchez Options, choisissez le format «&nbsp;Actuel&nbsp;» et laissez «&nbsp;Localisation&nbsp;» activée.</p><p>GeoExif les place sur la carte à partir de leur position ou d’une trace GPX. Vous placez les autres.</p><p>Vos photos restent sur cet appareil et les originaux ne sont jamais modifiés.</p></div>
 <div id="chips"></div><ul id="list"></ul><section id="act"></section>
-<div id="foot"><p id="say" role="status"></p><button id="undo" class="alt" type="button">Annuler</button><button id="run" type="button"></button>
-<div id="out" hidden><button id="share" type="button"></button><button id="download" class="alt" type="button">Fichiers</button></div></div></div>
+<div id="foot"><p id="say" role="status"></p><button id="undo" type="button" data-icon="undo">Annuler</button><button id="run" type="button"></button>
+<div id="out" hidden><button id="share" type="button"></button><button id="download" type="button" data-icon="folder">Fichiers</button></div></div></div>
 </main>
 <dialog id="gpxBox" aria-labelledby="gpxTitle"><div class="top bar"><h2 id="gpxTitle">Trace GPX</h2><button type="button">Fermer</button></div><div class="help form">
 <label for="gpx">Fichier GPX</label><input id="gpx" type="file"><p id="gpxInfo" role="status"></p><button id="gpxDrop" class="alt wide" type="button" hidden>Retirer la trace</button>
@@ -60,6 +60,7 @@
 <li>Pour placer, déplacez la carte sous la croix, cherchez une adresse, saisissez des coordonnées ou touchez «&nbsp;Ma position&nbsp;».</li>
 <li>Si une photo a plusieurs positions possibles, touchez-la pour choisir&nbsp;: Photo, Trace ou Carte.</li>
 <li>«&nbsp;Annuler&nbsp;» revient sur la dernière position choisie.</li>
+<li>Le bouton à quatre coins recadre la carte sur toutes les photos.</li>
 <li>Le bouton en forme de calques change le fond&nbsp;: OpenStreetMap, Plan IGN ou photo aérienne.</li></ul>
 <p>GeoExif ne distingue pas une position ajoutée par iOS d’un GPS enregistré par l’appareil&nbsp;: les deux sont «&nbsp;déjà dans la photo&nbsp;».</p>
 </details>

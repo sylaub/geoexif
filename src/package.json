@@ -1,6 +1,6 @@
 {
   "name": "geoexif",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
   "scripts": { "build": "esbuild app.js --bundle --format=esm --platform=browser --minify --target=safari17 --external:node:* --outfile=../app.js && esbuild style.css --bundle --minify --loader:.png=dataurl --outfile=../style.css" },

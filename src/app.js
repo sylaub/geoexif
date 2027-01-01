@@ -4,7 +4,7 @@ import { inspect, write, readAll } from './metadata.js';
 import { render as renderMeta } from './viewer.js';
 import { keepAwake } from './awake.js';
 import { thumbnail } from './thumb.js';
-import { $, h, store } from './dom.js';
+import { $, h, icon, store } from './dom.js';
 import * as M from './mapview.js';
 import { version } from './package.json';
 
@@ -12,7 +12,7 @@ const mo = n => n < 1e5 ? Math.max(1, Math.round(n / 1e3)) + ' Ko' : (n / 1e6).t
 const TEXTS = ['artist', 'copyright', 'caption'];
 const LABELS = { gps: 'position', altitude: 'altitude', place: 'lieu', artist: 'auteur', copyright: 'copyright', caption: 'description' };
 const NAMES = { own: 'Déjà dans la photo', gpx: 'Sur la trace', man: 'Placée à la main', none: 'Sans position', todo: 'À placer' };
-const CHIPS = { all: 'Toutes', own: 'Déjà localisées', gpx: 'Sur la trace', man: 'Placées', none: 'Sans position', todo: 'À placer' };
+const CHIPS = { all: 'Toutes', own: 'Localisées', gpx: 'Trace', man: 'Placées', none: 'Sans position', todo: 'À placer' };
 const BATCH = 20; // nombre de photos par feuille de partage
 const s = n => n > 1 ? 's' : '';
 
@@ -62,24 +62,26 @@ function draw() {
   document.body.classList.toggle('placing', placing); document.body.classList.toggle('empty', !photos.length);
   for (const id of ['pick', 'gpxOpen', 'extraOpen']) $(id).disabled = busy || placing;
   $('pickLabel').classList.toggle('off', busy || placing);
-  $('gpxOpen').textContent = track ? 'Trace GPX ✓' : 'Trace GPX';
+  $('gpxOpen').classList.toggle('on', Boolean(track)); $('gpxOpen').setAttribute('aria-label', track ? 'Trace GPX, chargée' : 'Trace GPX');
+  $('pickLabel').classList.toggle('main', !photos.length);
   // Compteurs
   const kinds = Object.keys(CHIPS).filter(k => k === 'all' || count(k));
   if (!kinds.includes(filter)) filter = 'all';
   $('chips').replaceChildren(...kinds.map(k => h('button', { type: 'button', 'data-filter': k, 'aria-pressed': String(filter === k), onclick: () => { filter = k; draw(); } }, h('b', {}, String(count(k))), ' ' + CHIPS[k])));
   drawList(set); drawAct(); drawTime();
+  const acting = !$('act').hidden;
   // Pied : traiter et enregistrer
   const pending = list.filter(p => source(p) !== 'todo' && !fresh(p, set)), able = list.length - t.length, done = ready(set);
   $('run').textContent = pending.length ? (pending.length === photos.length ? `Traiter ${pending.length > 1 ? 'les ' + pending.length + ' photos' : 'la photo'}` : `Traiter ${pending.length} photo${s(pending.length)}`) : able ? 'Traiter à nouveau' : 'Traiter';
-  $('run').disabled = busy || !able; $('run').classList.toggle('alt', !pending.length && able > 0);
+  $('run').disabled = busy || !able; $('run').classList.toggle('main', pending.length > 0 && !acting); // un seul bouton principal à la fois
   $('undo').disabled = busy || !past.length;
   const from = shared < done.length ? shared : 0, to = Math.min(from + BATCH, done.length);
   $('out').hidden = !done.length || busy;
-  $('share').textContent = done.length > BATCH ? `Enregistrer ${from + 1} à ${to} sur ${done.length}` : `Enregistrer ${done.length} copie${s(done.length)}`;
-  $('share').classList.toggle('alt', pending.length > 0);
+  $('share').replaceChildren(icon('share'), done.length > BATCH ? `Enregistrer ${from + 1} à ${to} sur ${done.length}` : `Enregistrer ${done.length} copie${s(done.length)}`);
+  $('share').classList.toggle('main', !pending.length && !acting);
   // Carte
   const lost = track && list.some(p => p.time != null) && !list.some(p => p.gpx);
-  $('note').textContent = placing || !photos.length ? '' : lost ? 'Aucune photo ne correspond à la trace : vérifiez sa date, le fuseau et l’horloge.' : t.length ? `${t.length} photo${s(t.length)} pas encore sur la carte` : '';
+  $('note').textContent = placing || !photos.length ? '' : lost ? 'Aucune photo ne correspond à la trace : vérifiez sa date, le fuseau et l’horloge.' : '';
   M.setPins(list.map((p, i) => ({ p, i })).filter(({ p }) => position(p)).map(({ p, i }) => ({ ...position(p), n: i + 1, kind: source(p), on: highlighted(p), dim: filter !== 'all' && filter !== source(p), photo: p })), tapPin);
 }
 function tapPin(group) {
@@ -131,20 +133,20 @@ function drawAct() {
   box.hidden = !n || busy; if (box.hidden) return;
   if (placing) {
     box.replaceChildren(h('p', {}, h('b', {}, `Placer ${n > 1 ? 'les ' + n + ' photos' : 'la photo'}`), h('br'), 'Déplacez la carte sous la croix, ou cherchez une adresse.'),
-      h('div', {}, button('Retour', () => stopPlace(true), { class: 'alt' }), button('Placer ici', () => put(M.centre()), { id: 'ok' })));
+      h('div', { class: 'pair' }, button('Retour', () => stopPlace(true), { class: '' }), button('Placer ici', () => put(M.centre()), { id: 'ok', class: 'main' })));
     return;
   }
   const times = list.filter(p => p.time != null), blank = list.every(p => source(p) === 'todo');
   let text = 'Choisissez leur nouvelle position.';
   if (n === 1) text = 'Choisissez sa nouvelle position.';
   if (blank) { const a = times.length ? hhmm(times.reduce((x, y) => x.time < y.time ? x : y)) : '', b = times.length ? hhmm(times.reduce((x, y) => x.time > y.time ? x : y)) : '';
-    text = `Sans position${times.length === n ? (a === b ? `, prise${s(n)} à ${a}` : `, prises de ${a} à ${b}`) : ''}. Où étiez-vous\u00a0?`; }
+    text = `Sans position${times.length === n ? (a === b ? `, prise${s(n)} à ${a}` : `, prises de ${a} à ${b}`) : ''}. `; }
   const early = track && times.length === n && times.every(p => p.time < track[0].t);
-  box.replaceChildren(h('p', {}, h('b', {}, n > 1 ? `${n} photos sélectionnées` : '1 photo sélectionnée'), h('br'), text),
-    h('div', {}, button('Placer sur la carte', startPlace, { id: 'pl' }), button('Comme la précédente', likePrevious, { class: 'alt', id: 'near' }),
-      track ? button(early ? 'Début de la trace' : 'Fin de la trace', () => { const p = early ? track[0] : track[track.length - 1]; put({ lat: p.lat, lon: p.lon, ele: Number.isFinite(p.ele) ? p.ele : null }); }, { class: 'alt', id: 'last' }) : null,
-      button('Sans position', without, { class: 'alt', id: 'without' })),
-    button('✕', () => { sel.clear(); draw(); }, { class: 'link close', 'aria-label': 'Désélectionner' }));
+  box.replaceChildren(h('p', {}, h('b', {}, blank ? (n > 1 ? `Où placer ces ${n} photos\u00a0?` : 'Où placer cette photo\u00a0?') : n > 1 ? `${n} photos sélectionnées` : '1 photo sélectionnée'), h('br'), text),
+    h('div', {}, button('Placer sur la carte', startPlace, { id: 'pl', class: 'main' }), button('Comme la précédente', likePrevious, { class: '', id: 'near' }),
+      track ? button(early ? 'Début de la trace' : 'Fin de la trace', () => { const p = early ? track[0] : track[track.length - 1]; put({ lat: p.lat, lon: p.lon, ele: Number.isFinite(p.ele) ? p.ele : null }); }, { class: '', id: 'last' }) : null,
+      button('Sans position', without, { class: '', id: 'without' })),
+    button(icon('close'), () => { sel.clear(); draw(); }, { class: 'link close', 'aria-label': 'Désélectionner' }));
 }
 
 function drawTime() {
