@@ -1,70 +1,75 @@
-// Affichage de toutes les métadonnées d'une photo, avec comparaison avant / après.
-const NAMES = { Make: 'Marque', Model: 'Appareil', LensModel: 'Objectif', LensID: 'Objectif', DateTimeOriginal: 'Date de prise de vue', CreateDate: 'Date de création',
-  ModifyDate: 'Date de modification', OffsetTimeOriginal: 'Fuseau de prise de vue', OffsetTime: 'Fuseau', ExposureTime: 'Temps de pose', FNumber: 'Ouverture', ISO: 'Sensibilité ISO',
-  FocalLength: 'Focale', FocalLengthIn35mmFormat: 'Focale équivalente 35 mm', ExposureCompensation: 'Correction d’exposition', Flash: 'Flash', WhiteBalance: 'Balance des blancs',
-  MeteringMode: 'Mesure de la lumière', ExposureProgram: 'Programme d’exposition', Orientation: 'Orientation', Software: 'Logiciel', CreatorTool: 'Logiciel de création',
-  GPSLatitude: 'Latitude', GPSLongitude: 'Longitude', GPSLatitudeRef: 'Latitude nord ou sud', GPSLongitudeRef: 'Longitude est ou ouest', GPSAltitude: 'Altitude',
-  GPSAltitudeRef: 'Référence d’altitude', GPSPosition: 'Position', GPSDateStamp: 'Date GPS', GPSTimeStamp: 'Heure GPS', GPSDateTime: 'Date et heure GPS', GPSImgDirection: 'Direction de prise de vue',
-  GPSSpeed: 'Vitesse', GPSVersionID: 'Version GPS', City: 'Ville', State: 'Région', 'Province-State': 'Région', Country: 'Pays', 'Country-PrimaryLocationName': 'Pays', CountryCode: 'Code du pays',
-  Artist: 'Auteur', Creator: 'Auteur', 'By-line': 'Auteur', Copyright: 'Copyright', Rights: 'Copyright', CopyrightNotice: 'Copyright', ImageDescription: 'Description', Description: 'Description',
-  'Caption-Abstract': 'Description', ImageWidth: 'Largeur', ImageHeight: 'Hauteur', ImageSize: 'Dimensions', Megapixels: 'Mégapixels', FileType: 'Format', MIMEType: 'Type MIME', ColorSpace: 'Espace de couleur',
-  Rating: 'Note', Subject: 'Mots-clés', Keywords: 'Mots-clés', SerialNumber: 'Numéro de série', ThumbnailImage: 'Vignette' };
-const GROUPS = { GPS: 'EXIF · Position', ExifIFD: 'EXIF · Prise de vue', IFD0: 'EXIF · Image', IFD1: 'EXIF · Vignette', IPTC: 'IPTC', File: 'Fichier', Composite: 'Valeurs calculées' };
-const ORDER = ['GPS', 'XMP-exif', 'XMP-photoshop', 'XMP-iptcCore', 'IPTC', 'ExifIFD', 'IFD0', 'XMP-dc'];
-const title = g => GROUPS[g] ?? (g.startsWith('XMP-') ? 'XMP · ' + g.slice(4) : g.startsWith('ICC') ? 'Profil de couleur · ' + g : g);
-// Détails internes du fichier qui bougent à chaque écriture : visibles dans la liste, pas dans les changements.
-const technical = (g, t) => g === 'Composite' || g === 'File' || t === 'XMPToolkit' || t === 'GPSVersionID' || t === 'ApplicationRecordVersion' || t === 'CurrentIPTCDigest' || /(Offset|Start|DataSize)$/.test(t);
+// Toutes les métadonnées d'une photo, en français, dépliées et classées par thème. Après traitement, les changements sont signalés sur place.
+import { h } from './dom.js';
+import { name, value } from './french.js';
 
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-function show(v) {
-  if (v == null || v === '') return '(vide)';
-  if (Array.isArray(v)) return v.map(x => show(x)).join(', ');
-  if (typeof v === 'object') return Object.entries(v).map(([k, x]) => `${NAMES[k] ?? k} : ${show(x)}`).join(' ; ');
-  const s = String(v), b = /^\(Binary data (\d+) bytes/.exec(s);
-  return b ? `données binaires (${Number(b[1]).toLocaleString('fr-FR')} octets)` : s;
-}
 const split = key => { const p = key.split(':'); return { group: p[0], tag: p[1], copy: p.length > 2 }; };
-function label(key) {
-  const { tag, copy } = split(key), box = el('span', 'tag', (NAMES[tag] ?? tag) + (copy ? ' (doublon)' : ''));
-  if (NAMES[tag] && NAMES[tag] !== tag) box.append(el('small', '', tag));
-  return box;
+// Détails internes du fichier qui bougent à chaque écriture : affichés, mais pas comptés comme des changements.
+const technical = (g, t) => g === 'Composite' || g === 'File' || t === 'XMPToolkit' || t === 'GPSVersionID' || t === 'ApplicationRecordVersion' || t === 'CurrentIPTCDigest' || /(Offset|Start|DataSize)$/.test(t);
+const THEMES = ['Position', 'Lieu', 'Prise de vue', 'Appareil et logiciels', 'Auteur et description', 'Retouche et divers', 'Réglages du fabricant', 'Fichier et image', 'Profil de couleur'];
+const FIRST = ['GPSPosition', 'GPSLatitude', 'GPSLongitude', 'GPSAltitude', 'City', 'State', 'Country', 'DateTimeOriginal', 'OffsetTimeOriginal', 'ExposureTime', 'FNumber', 'ISO', 'FocalLength', 'FocalLengthIn35mmFormat', 'ExposureCompensation', 'ExposureProgram', 'MeteringMode', 'Flash', 'WhiteBalance', 'Make', 'Model', 'LensMake', 'LensModel', 'Software', 'FileType', 'ImageSize', 'Megapixels'];
+const STANDARD = /^(IFD\d|ExifIFD|GPS|InteropIFD|SubIFD\d*|XMP.*|IPTC|ICC.*|File|JFIF|Composite|MPF\d*|MPImage\d*|QuickTime|Meta|ItemProp\w*|Photoshop|Ducky|Adobe|Track\d*|APP\d+|PrintIM)$/;
+function theme(g, t) {
+  if (/^GPS/.test(t) || g === 'GPS') return 0;
+  if (/^(City|State|Province-State|Country.*|Location.*|Sub-location)$/.test(t)) return 1;
+  if (!STANDARD.test(g)) return 6;
+  if (/^(ICC)/.test(g)) return 8;
+  if (/^(Make|Model|UniqueCameraModel|Lens.*|.*SerialNumber|Software|CreatorTool|HostComputer|CameraFirmware|.*Firmware.*)$/.test(t)) return 3;
+  if (/^(Artist|Creator|By-line|XPAuthor|Copyright.*|Rights|ImageDescription|Description|Caption.*|Title|Headline|Rating|Subject|Keywords|Label|UserComment|OwnerName)$/.test(t)) return 4;
+  if (/^(File|JFIF|MPF|MPImage|IFD1|InteropIFD|QuickTime|Meta|ItemProp|Photoshop|Ducky|Adobe|Track|APP|PrintIM|XMP-x$)/.test(g) || /(Width|Height|Resolution|ResolutionUnit|ImageSize|Megapixels|YCbCr|Version|ComponentsConfiguration|Compress|Thumbnail|Preview|ColorSpace|Orientation|Padding|OffsetSchema)/.test(t)) return 7;
+  return /^XMP|^IPTC/.test(g) ? 5 : 2;
 }
 export function changes(before, after) {
-  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k => { const { group, tag } = split(k); return !technical(group, tag) && show(before[k] ?? '') !== show(after[k] ?? ''); })
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k => { const { group, tag } = split(k); return !technical(group, tag) && JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null); })
     .map(k => ({ key: k, from: before[k], to: after[k], kind: !(k in before) ? 'Ajouté' : !(k in after) ? 'Supprimé' : 'Modifié' }));
 }
-const rank = g => { const i = ORDER.indexOf(g); return i < 0 ? ORDER.length + (g === 'File' || g === 'Composite' || g.startsWith('ICC') ? 1 : 0) : i; };
-function full(data) {
-  const groups = new Map();
-  for (const k of Object.keys(data)) { const { group } = split(k); if (!groups.has(group)) groups.set(group, []); groups.get(group).push(k); }
-  return [...groups].sort((a, b) => rank(a[0]) - rank(b[0])).map(([g, keys]) => {
-    const d = el('details'); d.open = g === 'GPS';
-    d.append(el('summary', '', `${title(g)} (${keys.length})`));
-    const list = el('dl');
-    for (const k of keys) { const dt = el('dt'); dt.append(label(k)); list.append(dt, el('dd', '', show(data[k]))); }
-    d.append(list); return d;
-  });
-}
-function diff(list) {
-  const box = el('div', 'changes');
-  box.append(el('h3', '', list.length ? `Changements (${list.length})` : 'Aucun changement'));
-  for (const c of [...list].sort((a, b) => rank(split(a.key).group) - rank(split(b.key).group))) {
-    const row = el('div', 'change'), head = el('div', 'head');
-    head.append(label(c.key), el('span', 'badge ' + { Ajouté: 'add', Supprimé: 'del', Modifié: 'mod' }[c.kind], c.kind));
-    row.append(head, el('small', '', title(split(c.key).group)));
-    if (c.kind !== 'Ajouté') row.append(el('div', 'old', 'Avant : ' + show(c.from)));
-    if (c.kind !== 'Supprimé') row.append(el('div', 'new', 'Après : ' + show(c.to)));
-    box.append(row);
+// Une même info présente en EXIF, XMP… avec la même valeur ne fait qu'une ligne.
+function rowsOf(before, after) {
+  const data = after ? { ...before, ...after } : before, diff = new Map((after ? changes(before, after) : []).map(c => [c.key, c])), rows = new Map();
+  for (const k of Object.keys(data)) {
+    const { group, tag } = split(k), c = diff.get(k); if (after && !(k in after) && !c) continue;
+    const n = name(tag), now = c?.kind === 'Supprimé' ? null : value(tag, data[k]), old = c && c.kind !== 'Ajouté' ? value(tag, c.from) : null, th = theme(group, tag), id = [th, n.text, now, old, c?.kind].join('|');
+    if (!rows.has(id)) rows.set(id, { th, name: n, now, old, kind: c?.kind ?? null, group, rank: FIRST.includes(tag) ? FIRST.indexOf(tag) : 999, tags: [] });
+    const r = rows.get(id); r.tags.push(group + ':' + tag); r.rank = Math.min(r.rank, FIRST.includes(tag) ? FIRST.indexOf(tag) : 999);
   }
-  return box;
+  // Une valeur calculée par ExifTool qui porte le nom d'une vraie donnée n'est qu'une répétition.
+  const real = new Map(); for (const r of rows.values()) if (r.group !== 'Composite' && !real.has(r.name.text)) real.set(r.name.text, r);
+  return [...rows.values()].filter(r => { const o = r.group === 'Composite' && real.get(r.name.text); if (o) o.tags.push(...r.tags); return !o; });
 }
+const CLASS = { Ajouté: 'add', Supprimé: 'del', Modifié: 'mod' };
+function line(r) {
+  return [h('dt', { class: r.name.known ? '' : 'raw' }, r.name.text, h('small', { class: 'tech' }, r.tags.join(' · '))),
+    h('dd', { class: r.kind ? CLASS[r.kind] : '' }, r.old != null ? h('del', {}, r.old) : null, r.now != null ? h('span', {}, r.now) : null, r.kind ? h('em', {}, r.kind) : null)];
+}
+const plain = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export function render(target, before, after) {
-  if (!after) { target.replaceChildren(el('p', '', 'Contenu actuel de la photo. Après le traitement, vous pourrez comparer ici avec la copie.'), ...full(before)); return; }
-  const list = el('div'), tabs = el('div', 'modes'), pick = which => {
-    list.replaceChildren(...full(which === 'before' ? before : after));
-    for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.which === which));
-  };
-  for (const [which, text] of [['before', 'Avant'], ['after', 'Après']]) { const b = el('button', 'tab', text); b.type = 'button'; b.dataset.which = which; b.onclick = () => pick(which); tabs.append(b); }
-  target.replaceChildren(diff(changes(before, after)), el('h3', '', 'Toutes les métadonnées'), tabs, list);
-  pick('after');
+  const rows = rowsOf(before, after), changed = rows.filter(r => r.kind), cards = h('div', { class: 'cards' });
+  let only = false;
+  const find = h('input', { type: 'search', id: 'metaFind', placeholder: 'Filtrer : ouverture, GPS…', 'aria-label': 'Filtrer les métadonnées', autocomplete: 'off', oninput: () => draw() });
+  const tech = h('input', { type: 'checkbox', id: 'metaTech', onchange: e => { cards.classList.toggle('techOn', e.target.checked); place(); } });
+  const tabs = after ? h('div', { class: 'seg' }, ...[[false, `Tout (${rows.length})`], [true, `Changements (${changed.length})`]].map(([v, text]) => h('button', { type: 'button', onclick: () => { only = v; draw(); } }, text))) : null;
+  // Chaque encart reste entier : il va dans la colonne la moins remplie.
+  let boxes = [], columns = 0;
+  const wanted = () => Math.max(1, Math.floor((cards.clientWidth + 16) / 356));
+  function place() {
+    columns = wanted();
+    const cols = Array.from({ length: columns }, () => h('div', { class: 'col' }));
+    cards.replaceChildren(...cols);
+    for (const b of boxes) cols.reduce((m, c) => c.offsetHeight < m.offsetHeight ? c : m).append(b);
+  }
+  function draw() {
+    const q = plain(find.value.trim()), list = rows.filter(r => (!only || r.kind) && (!q || plain([r.name.text, r.now, r.old, ...r.tags].join(' ')).includes(q)));
+    if (tabs) [...tabs.children].forEach((b, i) => b.setAttribute('aria-pressed', String(Boolean(i) === only)));
+    const groups = new Map();
+    for (const r of list) { const t = r.th === 2 && r.rank === 999 ? 'Détails de prise de vue' : THEMES[r.th] + (r.th === 6 ? ' · ' + r.group : ''); if (!groups.has(t)) groups.set(t, []); groups.get(t).push(r); }
+    boxes = [...groups].sort((a, b) => a[1][0].th - b[1][0].th || (a[0] > b[0]) * -2 + 1).flatMap(([t, l]) => {
+      l.sort((a, b) => a.rank - b.rank || b.name.known - a.name.known || a.name.text.localeCompare(b.name.text, 'fr'));
+      const parts = Math.ceil(l.length / 24), size = Math.ceil(l.length / parts);
+      return Array.from({ length: parts }, (_, i) => h('section', { class: 'card' }, h('h3', {}, t + (parts > 1 ? ` (${i + 1}/${parts})` : ''), h('span', {}, String(Math.min(size, l.length - i * size)))), h('dl', {}, ...l.slice(i * size, (i + 1) * size).flatMap(line))));
+    });
+    place();
+    if (!list.length) cards.replaceChildren(h('p', {}, only && !changed.length ? 'Aucun changement.' : 'Aucune métadonnée ne correspond.'));
+  }
+  target.replaceChildren(h('div', { class: 'metaTools' }, tabs, find, h('label', { class: 'check' }, tech, 'Noms techniques')), cards);
+  draw();
+  new ResizeObserver(() => { if (boxes.length && wanted() !== columns) place(); }).observe(cards);
 }

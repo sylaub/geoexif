@@ -2,6 +2,7 @@ import { coordinates, captureTime, readGPX, locate } from './lib.js';
 import { searchAddress, createLookup } from './services.js';
 import { inspect, write, readAll } from './metadata.js';
 import { render as renderMeta } from './viewer.js';
+import { setDictionary } from './french.js';
 import { keepAwake } from './awake.js';
 import { thumbnail } from './thumb.js';
 import { $, h, icon, store } from './dom.js';
@@ -339,11 +340,14 @@ for (const box of document.querySelectorAll('dialog')) {
 $('help').addEventListener('click', () => openBox($('helpBox')));
 $('gpxOpen').addEventListener('click', () => openBox($('gpxBox')));
 $('extraOpen').addEventListener('click', () => openBox($('extraBox')));
-let viewing = 0;
+let viewing = 0, french = null;
+// Dictionnaire chargé à la première ouverture ; sans lui, seuls les noms courants sont traduits.
+const loadFrench = () => french ??= fetch('fr.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(setDictionary).catch(() => { french = null; });
 async function openMeta(p, compare) {
   const id = ++viewing, body = $('metaBody');
-  $('metaTitle').textContent = p.file.name; body.textContent = 'Lecture…'; openBox($('metaBox'));
+  $('metaTitle').replaceChildren(...(p.thumb ? [h('img', { src: p.thumb, alt: '' })] : []), h('span', {}, p.file.name)); body.textContent = 'Lecture…'; openBox($('metaBox'));
   try {
+    await loadFrench();
     const before = await readAll(p.file), later = compare ? await readAll(p.copy) : null;
     if (id === viewing) renderMeta(body, before, later);
   } catch (e) { if (id === viewing) body.textContent = 'Lecture impossible : ' + (e?.message ?? e); }

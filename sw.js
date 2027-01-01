@@ -1,6 +1,6 @@
 // L'app s'ouvre aussi hors ligne. Réseau d'abord pour recevoir les mises à jour, copie locale sinon.
 const CACHE = 'geoexif-1';
-const SHELL = ['./', 'app.js', 'style.css', 'manifest.webmanifest', 'icone-180.png', 'raccourci.png'];
+const SHELL = ['./', 'app.js', 'style.css', 'manifest.webmanifest', 'icone-180.png', 'raccourci.png', 'fr.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll([...SHELL, 'exiftool.bin'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('geoexif-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
