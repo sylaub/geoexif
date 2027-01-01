@@ -338,6 +338,12 @@ for (const box of document.querySelectorAll('dialog')) {
   box.addEventListener('click', e => { if (e.target === box) box.close(); }); // toucher en dehors ferme la fenêtre
 }
 $('help').addEventListener('click', () => openBox($('helpBox')));
+// Apparence : theme.js applique le choix, '' suit l'appareil.
+const looks = [...document.querySelectorAll('[data-look]')];
+const showLook = () => { const v = store.get('theme') ?? ''; for (const b of looks) b.setAttribute('aria-pressed', String(b.dataset.look === v)); };
+for (const b of looks) b.addEventListener('click', () => { const v = b.dataset.look || null; store.set('theme', v); document.dispatchEvent(new CustomEvent('geoexif-theme', { detail: v })); showLook(); });
+showLook();
+$('look').addEventListener('click', () => openBox($('lookBox')));
 $('gpxOpen').addEventListener('click', () => openBox($('gpxBox')));
 $('extraOpen').addEventListener('click', () => openBox($('extraBox')));
 let viewing = 0, french = null;

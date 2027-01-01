@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org https://data.geopf.fr; connect-src 'self' https://nominatim.openstreetmap.org https://data.geopf.fr; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex"><meta name="apple-mobile-web-app-title" content="GeoExif">
-<meta name="theme-color" content="#F3F6FB" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0D1524" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F6FB"><script src="theme.js"></script>
 <title>GeoExif</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-180.png">
 <link rel="stylesheet" href="style.css"></head><body><main id="app">
-<header><h1>GeoExif</h1><span class="version"></span>
+<header><h1>GeoExif</h1><span class="version"></span><button id="look" type="button" aria-haspopup="dialog" aria-label="Apparence" data-icon="contrast"></button>
 <div class="tools"><label id="pickLabel" class="btn main" for="pick" data-icon="photo">Ajouter</label><input id="pick" type="file" accept="image/*" multiple>
 <button id="gpxOpen" type="button" aria-haspopup="dialog" data-icon="route">Trace GPX</button><button id="extraOpen" type="button" aria-haspopup="dialog" data-icon="sliders">Compléments</button><button id="help" type="button" aria-haspopup="dialog" data-icon="help">Aide</button></div></header>
 <div id="left"><div class="mapbox"><div id="map"></div><div id="cross" hidden></div>
@@ -35,6 +35,9 @@
 <label for="caption">Description</label><div class="row field"><input id="caption" type="text" autocomplete="off"><label class="check"><input type="checkbox" id="captionRemove" aria-label="Supprimer : Description">Supprimer</label></div>
 <p>Un champ vide laisse la photo inchangée.</p>
 <p>Pour supprimer la position, sélectionnez les photos puis touchez «&nbsp;Sans position&nbsp;». La ville se supprime ici.</p></div></dialog>
+<dialog id="lookBox" aria-labelledby="lookTitle"><div class="top bar"><h2 id="lookTitle">Apparence</h2><button type="button">Fermer</button></div><div class="help form">
+<div class="seg" role="group" aria-labelledby="lookTitle"><button type="button" data-look="">Système</button><button type="button" data-look="light">Clair</button><button type="button" data-look="dark">Sombre</button></div>
+<p>«&nbsp;Système&nbsp;» suit le réglage de votre appareil.</p></div></dialog>
 <dialog id="metaBox" aria-labelledby="metaTitle"><div class="top bar"><h2 id="metaTitle"></h2><button type="button">Fermer</button></div>
 <div class="help" id="metaBody"></div></dialog>
 <dialog id="helpBox" aria-labelledby="helpTitle"><div class="top bar"><h2 id="helpTitle">Aide</h2><button id="helpClose" type="button">Fermer</button></div>
@@ -105,6 +108,9 @@
 <li>«&nbsp;Filtrer&nbsp;» cherche dans les noms et les valeurs, par exemple «&nbsp;ouverture&nbsp;» ou «&nbsp;gps&nbsp;».</li>
 <li>«&nbsp;Noms techniques&nbsp;» montre le nom d’origine et l’emplacement dans le fichier&nbsp;: EXIF, XMP, IPTC, etc.</li></ul>
 <p>Une même information est souvent enregistrée à plusieurs emplacements, car chaque logiciel ne lit pas le même. Si les valeurs sont identiques, elles n’occupent qu’une ligne. Les noms sans traduction restent en anglais, en italique.</p>
+</details>
+<details><summary>Mode clair ou sombre</summary>
+<p>Touchez le rond à moitié rayé en haut de l’écran, puis choisissez Système, Clair ou Sombre. «&nbsp;Système&nbsp;» suit le réglage de votre appareil. Le choix est retenu sur cet appareil. Il ne change pas les couleurs de la carte.</p>
 </details>
 <details><summary>Que faire des originaux&nbsp;?</summary>
 <p>Vérifiez d’abord une ou deux copies sur le NAS. Vous pouvez ensuite supprimer les originaux de Photos.</p>
