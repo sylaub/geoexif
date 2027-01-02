@@ -84,3 +84,4 @@ header{grid-area:top;display:flex;align-items:center;gap:var(--s2);padding:var(-
 @media(max-width:600px){#foot button{padding:var(--s2)}#share .icon{display:none}#fit{right:auto;left:8px;bottom:auto;top:8px}#finder .row button{font-size:0;gap:0;width:48px}}
 /* Frise : teintes claires en mode sombre. */
 .dot.own{background:var(--own)}.dot.gpx,#bar i.span{background:var(--gpx)}.dot.man{background:var(--man)}
+:root[data-device=dark] .deviceLight,:root:not([data-device=dark]) .deviceDark{display:none}
